@@ -217,7 +217,7 @@ textarea:focus{outline:none;border-color:#6a8dff;box-shadow:0 0 0 4px rgba(90,13
     </div>
     <label for="tk">Clé API TMDB (v3), gratuite sur themoviedb.org</label>
     <div class="bar"><input id="tk" autocomplete="off"><button id="tks">OK</button></div>
-    <button id="bf" style="margin-top:10px;width:100%">Compléter genres, durées et résumés</button>
+    <div id="bfz" hidden style="margin-top:10px"><p class="m" id="bfn" style="margin:0 0 6px"></p><button id="bf" style="width:100%">Compléter</button></div>
     <p class="m" id="ver" style="text-align:center;margin-top:14px"></p>
   </details>
 </main>
@@ -441,7 +441,7 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function cls(f){return f==='4K UHD'?'uhd':f==='DVD'?'dvd':''}
 function render(){
-  hcount();hrefresh();
+  hcount();hrefresh();incStat();
   var discs=items.filter(function(x){return x.k!=='f'&&!x.del}),fl=items.filter(function(x){return x.k==='f'});
   if(cwd&&!fl.some(function(f){return f.id===cwd}))cwd=null;
   var gs={};items.forEach(function(d){(d.g||[]).forEach(function(g){gs[g]=1})});
@@ -518,8 +518,10 @@ $('list').onkeydown=function(e){if(e.key==='Enter')go(e.target.closest('li'))};
 ['q','fs','ff','fg','so'].forEach(function(i){$(i).oninput=render});
 function rint(n){var lim=4294967296-(4294967296%n),a=new Uint32Array(1);if(!window.crypto||!crypto.getRandomValues)return Math.floor(Math.random()*n);do{crypto.getRandomValues(a)}while(a[0]>=lim);return a[0]%n}
 function tk(){try{return localStorage.getItem(KT)||''}catch(e){return ''}}
+function incomplets(){return items.filter(function(d){return d.k!=='f'&&!d.del&&(!(d.g&&d.g.length)||!d.rt||!d.ov)})}
+function incStat(){var n=incomplets().length;$('bfz').hidden=!(n&&tk());$('bfn').textContent=n+(n>1?' fiches incomplètes (genre, durée ou résumé)':' fiche incomplète (genre, durée ou résumé)')}
 $('tk').value=tk();
-$('tks').onclick=function(){try{localStorage.setItem(KT,$('tk').value.trim());$('stmsg').textContent='Clé enregistrée.'}catch(e){$('stmsg').textContent='Stockage indisponible.'}};
+$('tks').onclick=function(){try{localStorage.setItem(KT,$('tk').value.trim());$('stmsg').textContent='Clé enregistrée.';incStat()}catch(e){$('stmsg').textContent='Stockage indisponible.'}};
 function tm(q){
   if(!tk()){$('scmsg').textContent='Ajoute d’abord ta clé TMDB dans les réglages (en bas de la liste).';return Promise.resolve([])}
   if(tctl)tctl.abort();
@@ -560,7 +562,7 @@ $('f-t').oninput=function(){
 };
 $('bf').onclick=function(){
   if(!tk()){$('stmsg').textContent='Ajoute d’abord ta clé TMDB.';return}
-  var todo=items.filter(function(d){return d.k!=='f'&&!d.del&&(!(d.g&&d.g.length)||!d.rt||!d.ov)}),n=0,i=0;
+  var todo=incomplets(),n=0,i=0;
   if(!todo.length){$('stmsg').textContent='Rien à compléter.';return}
   (function next(){
     if(i>=todo.length){save();render();$('stmsg').textContent=n+' fiche(s) complétée(s) sur '+todo.length+'.';return}
@@ -745,7 +747,7 @@ $('hres').onclick=function(e){
 function route(){var l=location.hash==='#liste';$('home').style.display=l?'none':'';$('app').style.display=l?'':'none';window.scrollTo(0,0);if(l)render();else hcount()}
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-$('ver').textContent='Version 14';
+$('ver').textContent='Version 15';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
