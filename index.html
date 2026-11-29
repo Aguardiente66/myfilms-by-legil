@@ -167,7 +167,8 @@ textarea:focus{outline:none;border-color:#6a8dff;box-shadow:0 0 0 4px rgba(90,13
 .back svg{display:block}
 #app .ttl{display:flex;align-items:center;gap:8px}
 #app .ttl .back{margin:0}
-#app .ttl h1{margin:0}
+#app .ttl h1{margin:0;flex:1;min-width:0;white-space:nowrap}
+#app .ttl .sub{margin:0;flex:none;white-space:nowrap;font-size:.82rem}
 main#app{padding-top:calc(4px + env(safe-area-inset-top,0px))}
 @media (orientation:portrait){#hd{position:sticky;top:0;z-index:5;background:rgba(238,243,253,.94);margin:0 -14px 6px;padding:0 14px 4px}}
 @media (orientation:portrait) and (prefers-color-scheme:dark){#hd{background:rgba(14,21,36,.95)}}
@@ -188,8 +189,7 @@ main#app{padding-top:calc(4px + env(safe-area-inset-top,0px))}
 </section>
 <main id="app" style="display:none">
   <div id="hd">
-  <div class="ttl"><a class="back" href="#" aria-label="Accueil" title="Accueil"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg></a><h1><a href="#">Ma collection</a></h1></div>
-  <p class="sub" id="cnt"></p>
+  <div class="ttl"><a class="back" href="#" aria-label="Accueil" title="Accueil"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg></a><h1><a href="#">Ma collection</a></h1><p class="sub" id="cnt"></p></div>
   <button class="p" id="add" style="width:100%;margin-bottom:10px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Ajouter un titre</button>
   <div class="bar">
     <input id="q" type="search" placeholder="Rechercher un titre, un éditeur, un prêt…" aria-label="Rechercher">
@@ -472,7 +472,7 @@ function render(){
     if(!q)return true;
     return [d.t,d.e,d.c,d.l,d.n,d.y].join(' ').toLowerCase().indexOf(q)>-1;
   }).sort(cmp);
-  $('cnt').textContent=discs.length+(discs.length>1?' films':' film')+(active&&r.length!==discs.length?' · '+r.length+' affichés':'');
+  $('cnt').textContent=(active&&r.length!==discs.length)?r.length+' / '+discs.length+' films':discs.length+(discs.length>1?' films':' film');
   function kids(id){var o=[id];fl.forEach(function(f){if((f.par||null)===id)o=o.concat(kids(f.id))});return o}
   function cnt(id){var ids=kids(id);return discs.filter(function(d){return ids.indexOf(d.fo)>-1}).length}
   var h='',bc='';
@@ -754,7 +754,7 @@ $('hres').onclick=function(e){
 function route(){var l=location.hash==='#liste';$('home').style.display=l?'none':'';$('app').style.display=l?'':'none';window.scrollTo(0,0);if(l)render();else hcount()}
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-$('ver').textContent='Version 16';
+$('ver').textContent='Version 17';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
