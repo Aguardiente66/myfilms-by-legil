@@ -165,6 +165,10 @@ textarea:focus{outline:none;border-color:#6a8dff;box-shadow:0 0 0 4px rgba(90,13
 .facts .up{color:#3b6df0}
 .back{display:inline-flex;align-items:center;color:#3b6df0}
 .back svg{display:block}
+#bfz summary{cursor:pointer;color:var(--mut);font-size:.88rem;margin-bottom:6px}
+#bfu{list-style:none;margin:6px 0 10px;padding:0;max-height:240px;overflow:auto}
+#bfu button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;margin-bottom:4px;font-size:.9rem}
+#bfu span{color:var(--mut);font-size:.78rem;text-align:right}
 #app .ttl{display:flex;align-items:center;gap:8px}
 #app .ttl .back{margin:0}
 #app .ttl h1{margin:0;flex:1;min-width:0;white-space:nowrap}
@@ -224,7 +228,7 @@ main#app{padding-top:calc(4px + env(safe-area-inset-top,0px))}
     </div>
     <label for="tk">Clé API TMDB (v3), gratuite sur themoviedb.org</label>
     <div class="bar"><input id="tk" autocomplete="off"><button id="tks">OK</button></div>
-    <div id="bfz" hidden style="margin-top:10px"><p class="m" id="bfn" style="margin:0 0 6px"></p><button id="bf" style="width:100%">Compléter</button></div>
+    <div id="bfz" hidden style="margin-top:10px"><details id="bfd"><summary id="bfn"></summary><ul id="bfu"></ul></details><button id="bf" style="width:100%">Compléter</button></div>
     <p class="m" id="ver" style="text-align:center;margin-top:14px"></p>
   </details>
 </main>
@@ -526,7 +530,12 @@ $('list').onkeydown=function(e){if(e.key==='Enter')go(e.target.closest('li'))};
 function rint(n){var lim=4294967296-(4294967296%n),a=new Uint32Array(1);if(!window.crypto||!crypto.getRandomValues)return Math.floor(Math.random()*n);do{crypto.getRandomValues(a)}while(a[0]>=lim);return a[0]%n}
 function tk(){try{return localStorage.getItem(KT)||''}catch(e){return ''}}
 function incomplets(){return items.filter(function(d){return d.k!=='f'&&!d.del&&(!(d.g&&d.g.length)||!d.rt||!d.ov)})}
-function incStat(){var n=incomplets().length;$('bfz').hidden=!(n&&tk());$('bfn').textContent=n+(n>1?' fiches incomplètes (genre, durée ou résumé)':' fiche incomplète (genre, durée ou résumé)')}
+function incStat(){
+  var l=incomplets(),n=l.length;$('bfz').hidden=!n;$('bf').hidden=!tk();
+  $('bfn').textContent=n+(n>1?' fiches incomplètes : touche pour voir lesquelles':' fiche incomplète : touche pour la voir');
+  $('bfu').innerHTML=l.map(function(d){var m=[];if(!(d.g&&d.g.length))m.push('genre');if(!d.rt)m.push('durée');if(!d.ov)m.push('résumé');
+    return '<li><button type="button" data-id="'+esc(d.id)+'"><b>'+esc(d.t)+(d.y?' ('+esc(d.y)+')':'')+'</b><span>manque : '+m.join(', ')+'</span></button></li>'}).join('');
+}
 $('tk').value=tk();
 $('tks').onclick=function(){try{localStorage.setItem(KT,$('tk').value.trim());$('stmsg').textContent='Clé enregistrée.';incStat()}catch(e){$('stmsg').textContent='Stockage indisponible.'}};
 function tm(q){
@@ -567,12 +576,13 @@ $('f-t').oninput=function(){
   clearTimeout(tmr);$('scmsg').textContent='';var v=this.value.trim();if(v.length<2){$('sg').innerHTML='';return}
   tmr=setTimeout(function(){tm(v).then(function(r){if(r)show(r)})},400);
 };
+$('bfu').onclick=function(e){var b=e.target.closest('button');if(b)open(b.getAttribute('data-id'))};
 $('bf').onclick=function(){
   if(!tk()){$('stmsg').textContent='Ajoute d’abord ta clé TMDB.';return}
   var todo=incomplets(),n=0,i=0;
   if(!todo.length){$('stmsg').textContent='Rien à compléter.';return}
   (function next(){
-    if(i>=todo.length){save();render();$('stmsg').textContent=n+' fiche(s) complétée(s) sur '+todo.length+'.';return}
+    if(i>=todo.length){save();render();var rest=incomplets().length;$('stmsg').textContent=n+' fiche(s) complétée(s) sur '+todo.length+'.'+(rest?' Il en reste '+rest+' : voir la liste dans Réglages.':'');return}
     var d=todo[i++];$('stmsg').textContent='Complétion… '+i+'/'+todo.length;
     tm(d.t).then(function(r){r=r||[];
       var m=r.filter(function(x){return d.y&&(x.release_date||'').slice(0,4)===d.y})[0]||r[0];
@@ -754,7 +764,7 @@ $('hres').onclick=function(e){
 function route(){var l=location.hash==='#liste';$('home').style.display=l?'none':'';$('app').style.display=l?'':'none';window.scrollTo(0,0);if(l)render();else hcount()}
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-$('ver').textContent='Version 18';
+$('ver').textContent='Version 19';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
