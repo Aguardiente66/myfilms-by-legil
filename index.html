@@ -181,6 +181,15 @@ textarea:focus{outline:none;border-color:#6a8dff;box-shadow:0 0 0 4px rgba(90,13
 main#app{padding-top:calc(4px + env(safe-area-inset-top,0px))}
 @media (orientation:portrait){#hd{position:sticky;top:0;z-index:5;background:rgba(238,243,253,.94);margin:0 -14px 6px;padding:0 14px 4px}}
 @media (orientation:portrait) and (prefers-color-scheme:dark){#hd{background:rgba(14,21,36,.95)}}
+/* cerclage bleu */
+:root{--ring:#4a78f7;--bt:#3b4fd8}
+@media (prefers-color-scheme:dark){:root{--ring:#7aa2ff;--bt:#bcd0ff}}
+button:not(.p):not(.del):not(.on):not(.rm){border:1.5px solid var(--ring);color:var(--bt)}
+#hres .hl button,#bfu button,.sg button{color:var(--ink)}
+#q,#hq{border:1.5px solid var(--ring)}
+li{border:1.5px solid var(--ring)}
+.hf img{border:2.5px solid var(--ring)}
+@media (min-width:700px){#hrnd{display:flex;width:fit-content;margin:0 auto;padding:0 30px}}
 </style>
 </head>
 <body>
@@ -772,7 +781,7 @@ $('hres').onclick=function(e){
 function route(){var l=location.hash==='#liste';$('home').style.display=l?'none':'';$('app').style.display=l?'':'none';window.scrollTo(0,0);if(l)render();else hcount()}
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-$('ver').textContent='Version 20';
+$('ver').textContent='Version 21';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
