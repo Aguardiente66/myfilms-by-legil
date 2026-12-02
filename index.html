@@ -190,6 +190,18 @@ button:not(.p):not(.del):not(.on):not(.rm){border:1.5px solid var(--ring);color:
 li{border:1.5px solid var(--ring)}
 .hf img{border:2.5px solid var(--ring)}
 @media (min-width:700px){#hrnd{display:flex;width:fit-content;margin:0 auto;padding:0 30px}}
+/* texte bleu */
+:root{--ink:#3b4fd8;--mut:#5a68c8}
+@media (prefers-color-scheme:dark){:root{--ink:#bcd0ff;--mut:#93a8e8}}
+li,#hres .hl button,#hres .hf,#bfu button,.sg button{--ink:#14213a;--mut:#5d6b85;color:var(--ink)}
+@media (prefers-color-scheme:dark){li,#hres .hl button,#hres .hf,#bfu button,.sg button{--ink:#e8edf7;--mut:#9aa8c4}}
+.sg button:not(.p):not(.del):not(.on):not(.rm),li button:not(.p):not(.del):not(.on):not(.rm){color:var(--ink)}
+#app h1 a{color:var(--bt)}
+#app .sub{color:var(--bt)}
+::placeholder{color:var(--mut);opacity:.85}
+select{border:1.5px solid var(--ring)}
+select option{color:#3b4fd8;background:#fff}
+@media (prefers-color-scheme:dark){select option{color:#bcd0ff;background:#18223a}}
 </style>
 </head>
 <body>
@@ -781,7 +793,7 @@ $('hres').onclick=function(e){
 function route(){var l=location.hash==='#liste';$('home').style.display=l?'none':'';$('app').style.display=l?'':'none';window.scrollTo(0,0);if(l)render();else hcount()}
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-$('ver').textContent='Version 21';
+$('ver').textContent='Version 22';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
