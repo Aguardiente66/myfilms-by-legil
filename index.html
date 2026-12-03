@@ -280,6 +280,7 @@ select option{color:#3b4fd8;background:#fff}
 #home{padding-top:8px}
 #home h1.hgo{height:28px;margin:0 0 4px}
 #home h1.hgo svg{width:26px;height:26px}
+#f-e[hidden],#f-ep[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -347,7 +348,7 @@ select option{color:#3b4fd8;background:#fff}
       <div><label for="f-y">Année</label><input id="f-y" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"></div>
       <div><label for="f-f">Format</label><select id="f-f"><option>Blu-ray</option><option>4K UHD</option><option>DVD</option><option>Numérique</option></select></div>
     </div>
-    <label for="f-e">Éditeur / plateforme</label><input id="f-e">
+    <label for="f-e">Éditeur / plateforme</label><select id="f-ep" aria-label="Plateforme" hidden><option value="">Choisir une plateforme…</option><option>Amazon Prime Video</option><option>Apple TV (iTunes)</option><option>Canal VOD</option><option>Google TV (Google Play Films)</option><option>YouTube Films</option><option>Orange VOD</option><option>SFR Play</option><option>Bbox VOD (Bouygues)</option><option>Rakuten TV</option><option value="__o">Autre…</option></select><input id="f-e">
     <label for="f-g">Genres (séparés par des virgules)</label><input id="f-g" placeholder="Action, Science-fiction">
     <label for="f-r">Durée (en minutes)</label><input id="f-r" inputmode="numeric" maxlength="3">
     <label for="f-o">Résumé</label><textarea id="f-o" rows="3" maxlength="600"></textarea>
@@ -600,10 +601,15 @@ function render(){
   });
   $('list').innerHTML=h||'<div class="empty">'+(active?'Aucun résultat avec ces filtres.':cwd?'Ce dossier est vide.':'Ta collection est vide. Appuie sur « Ajouter » pour saisir ton premier disque.')+'</div>';
 }
+var PLAT=['Amazon Prime Video','Apple TV (iTunes)','Canal VOD','Google TV (Google Play Films)','YouTube Films','Orange VOD','SFR Play','Bbox VOD (Bouygues)','Rakuten TV'];
+function epSync(){var num=$('f-f').value==='Numérique',sel=$('f-ep'),inp=$('f-e'),v=inp.value.trim();sel.hidden=!num;if(!num){if(PLAT.indexOf(v)>-1)inp.value='';inp.hidden=false;return}
+  if(PLAT.indexOf(v)>-1){sel.value=v;inp.hidden=true}else if(v===''){sel.value='';inp.hidden=true}else{sel.value='__o';inp.hidden=false}}
+$('f-f').addEventListener('change',epSync);
+$('f-ep').addEventListener('change',function(){var v=this.value,inp=$('f-e');if(v==='__o'){if(PLAT.indexOf(inp.value.trim())>-1)inp.value='';inp.hidden=false;inp.focus()}else{inp.value=v;inp.hidden=true}});
 function open(id){
   cur=id;var d=items.filter(function(x){return x.id===id})[0]||{f:'Blu-ray',s:'a'};
   $('edt').textContent=id?'Modifier le disque':'Ajouter un disque';
-  $('f-t').value=d.t||'';$('f-y').value=d.y||'';$('f-f').value=d.f||'Blu-ray';$('f-e').value=d.e||'';
+  $('f-t').value=d.t||'';$('f-y').value=d.y||'';$('f-f').value=d.f||'Blu-ray';$('f-e').value=d.e||'';epSync();
   poster=d.p||'';$('sg').innerHTML='';$('f-g').value=(d.g||[]).join(', ');
   var fs0=items.filter(function(x){return x.k==='f'});
   function fp(f){var o=f.t,c=f.par||null,k=0;while(c&&k++<20){var q0=fs0.filter(function(x){return x.id===c})[0];if(!q0)break;o=q0.t+' / '+o;c=q0.par||null}return o}
@@ -882,7 +888,7 @@ $('hres').onclick=function(e){
 function route(){var l=location.hash==='#liste';$('home').style.display=l?'none':'';$('app').style.display=l?'':'none';window.scrollTo(0,0);if(l)render();else hcount()}
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-$('ver').textContent='Version 31';
+$('ver').textContent='Version 32';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
