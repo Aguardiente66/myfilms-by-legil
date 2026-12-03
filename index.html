@@ -281,6 +281,18 @@ select option{color:#3b4fd8;background:#fff}
 #home h1.hgo{height:28px;margin:0 0 4px}
 #home h1.hgo svg{width:26px;height:26px}
 #f-e[hidden],#f-ep[hidden]{display:none!important}
+
+/* menu des plateformes personnalisé */
+#f-ep{display:none!important}
+.dd{position:relative}
+.dd[hidden]{display:none!important}
+#ed .sheet #ep-b{display:block;width:100%;text-align:left;border-radius:14px;min-height:44px;padding:10px 40px 10px 14px;font:inherit;cursor:pointer;background-color:#06050f!important;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%209l6%206%206-6%22%2F%3E%3C%2Fsvg%3E"),var(--au)!important;background-repeat:no-repeat!important;background-size:16px 16px,auto,auto,auto,auto,auto!important;background-position:right 14px center,0 0,0 0,0 0,0 0,0 0!important;background-origin:border-box;color:#fff!important;border:0!important;box-shadow:inset 0 0 12px 3px rgba(5,6,20,.7),0 4px 12px rgba(120,80,255,.22)!important;text-shadow:0 1px 5px rgba(5,6,30,.7)}
+#ep-l{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px;list-style:none;max-height:260px;overflow:auto;border-radius:16px;border:2px solid transparent;background-color:#06050f;background-image:var(--au),linear-gradient(90deg,#5a3ad0,#8141ed 35%,#ca64f6 75%,#d9a0ff);background-clip:padding-box,padding-box,padding-box,padding-box,padding-box,border-box;background-origin:border-box;box-shadow:0 10px 28px rgba(60,30,160,.45)}
+#ep-l[hidden]{display:none}
+#ep-l li{padding:12px 14px;border-radius:10px;color:#fff;font-size:1rem;cursor:pointer;text-shadow:0 1px 5px rgba(5,6,30,.7);margin:0;background:none;border:0;box-shadow:none}
+#ep-l li:hover,#ep-l li.on{background:rgba(160,100,255,.38)}
+#ep-l li[aria-selected=true]{font-weight:700}
+#ep-l li[data-v="__o"]{border-top:1px solid rgba(200,160,255,.3);border-radius:0 0 10px 10px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -348,7 +360,7 @@ select option{color:#3b4fd8;background:#fff}
       <div><label for="f-y">Année</label><input id="f-y" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"></div>
       <div><label for="f-f">Format</label><select id="f-f"><option>Blu-ray</option><option>4K UHD</option><option>DVD</option><option>Numérique</option></select></div>
     </div>
-    <label for="f-e">Éditeur / plateforme</label><select id="f-ep" aria-label="Plateforme" hidden><option value="">Choisir une plateforme…</option><option>Amazon Prime Video</option><option>Apple TV (iTunes)</option><option>Canal VOD</option><option>Google TV (Google Play Films)</option><option>YouTube Films</option><option>Orange VOD</option><option>SFR Play</option><option>Bbox VOD (Bouygues)</option><option>Rakuten TV</option><option value="__o">Autre…</option></select><input id="f-e">
+    <label for="f-e">Éditeur / plateforme</label><select id="f-ep" aria-label="Plateforme" hidden><option value="">Choisir une plateforme…</option><option>Amazon Prime Video</option><option>Apple TV (iTunes)</option><option>Canal VOD</option><option>Google TV (Google Play Films)</option><option>YouTube Films</option><option>Orange VOD</option><option>SFR Play</option><option>Bbox VOD (Bouygues)</option><option>Rakuten TV</option><option value="__o">Autre…</option></select><div class="dd" id="ep-dd" hidden><button type="button" id="ep-b" aria-haspopup="listbox" aria-expanded="false"><span id="ep-t">Choisir une plateforme…</span></button><ul id="ep-l" role="listbox" aria-label="Plateformes" hidden></ul></div><input id="f-e">
     <label for="f-g">Genres (séparés par des virgules)</label><input id="f-g" placeholder="Action, Science-fiction">
     <label for="f-r">Durée (en minutes)</label><input id="f-r" inputmode="numeric" maxlength="3">
     <label for="f-o">Résumé</label><textarea id="f-o" rows="3" maxlength="600"></textarea>
@@ -602,10 +614,21 @@ function render(){
   $('list').innerHTML=h||'<div class="empty">'+(active?'Aucun résultat avec ces filtres.':cwd?'Ce dossier est vide.':'Ta collection est vide. Appuie sur « Ajouter » pour saisir ton premier disque.')+'</div>';
 }
 var PLAT=['Amazon Prime Video','Apple TV (iTunes)','Canal VOD','Google TV (Google Play Films)','YouTube Films','Orange VOD','SFR Play','Bbox VOD (Bouygues)','Rakuten TV'];
-function epSync(){var num=$('f-f').value==='Numérique',sel=$('f-ep'),inp=$('f-e'),v=inp.value.trim();sel.hidden=!num;if(!num){if(PLAT.indexOf(v)>-1)inp.value='';inp.hidden=false;return}
-  if(PLAT.indexOf(v)>-1){sel.value=v;inp.hidden=true}else if(v===''){sel.value='';inp.hidden=true}else{sel.value='__o';inp.hidden=false}}
+function epLabel(){var sel=$('f-ep'),o=sel.options[sel.selectedIndex];$('ep-t').textContent=o?o.textContent:'Choisir une plateforme…'}
+function epSync(){var num=$('f-f').value==='Numérique',sel=$('f-ep'),inp=$('f-e'),v=inp.value.trim();$('ep-dd').hidden=!num;if(!num){if(PLAT.indexOf(v)>-1)inp.value='';inp.hidden=false;return}
+  if(PLAT.indexOf(v)>-1){sel.value=v;inp.hidden=true}else if(v===''){sel.value='';inp.hidden=true}else{sel.value='__o';inp.hidden=false}epLabel()}
 $('f-f').addEventListener('change',epSync);
-$('f-ep').addEventListener('change',function(){var v=this.value,inp=$('f-e');if(v==='__o'){if(PLAT.indexOf(inp.value.trim())>-1)inp.value='';inp.hidden=false;inp.focus()}else{inp.value=v;inp.hidden=true}});
+$('f-ep').addEventListener('change',function(){var v=this.value,inp=$('f-e');if(v==='__o'){if(PLAT.indexOf(inp.value.trim())>-1)inp.value='';inp.hidden=false;inp.focus()}else{inp.value=v;inp.hidden=true}epLabel()});
+(function(){var b=$('ep-b'),l=$('ep-l'),sel=$('f-ep'),idx=-1;
+function items(){return l.querySelectorAll('li')}
+function mark(){Array.prototype.forEach.call(items(),function(li,i){li.classList.toggle('on',i===idx);li.setAttribute('aria-selected',sel.selectedIndex===i)});var c=items()[idx];if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'})}
+function openL(){l.innerHTML='';Array.prototype.forEach.call(sel.options,function(o,i){var li=document.createElement('li');li.setAttribute('role','option');li.textContent=o.textContent;li.dataset.v=o.value;li.onclick=function(){pick(i)};l.appendChild(li)});l.hidden=false;b.setAttribute('aria-expanded','true');idx=sel.selectedIndex<0?0:sel.selectedIndex;mark()}
+function closeL(){l.hidden=true;b.setAttribute('aria-expanded','false')}
+function pick(i){sel.selectedIndex=i;sel.dispatchEvent(new Event('change'));closeL();b.focus()}
+b.onclick=function(){l.hidden?openL():closeL()};
+b.onkeydown=function(e){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(l.hidden)openL();else{idx=Math.min(sel.options.length-1,Math.max(0,idx+(e.key==='ArrowDown'?1:-1)));mark()}}else if((e.key==='Enter'||e.key===' ')&&!l.hidden){e.preventDefault();pick(idx)}else if(e.key==='Escape'&&!l.hidden){e.stopPropagation();closeL()}};
+document.addEventListener('click',function(e){if(!l.hidden&&!$('ep-dd').contains(e.target))closeL()});
+})();
 function open(id){
   cur=id;var d=items.filter(function(x){return x.id===id})[0]||{f:'Blu-ray',s:'a'};
   $('edt').textContent=id?'Modifier le disque':'Ajouter un disque';
@@ -888,7 +911,7 @@ $('hres').onclick=function(e){
 function route(){var l=location.hash==='#liste';$('home').style.display=l?'none':'';$('app').style.display=l?'':'none';window.scrollTo(0,0);if(l)render();else hcount()}
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-$('ver').textContent='Version 32';
+$('ver').textContent='Version 33';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
