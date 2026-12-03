@@ -793,7 +793,7 @@ function hfilm(id){
   $('hres').innerHTML='<div class="hf">'+(d.p?'<img alt="Jaquette de '+esc(d.t)+'" draggable="false" src="https://image.tmdb.org/t/p/w500'+d.p+'">':'<div class="nop">'+esc(d.t)+'</div>')+'<div class="t">'+esc(d.t)+'</div><div class="m">'+esc(meta)+'</div>'+(d.n&&d.n.trim()?'<div class="hnl">Notes</div><div class="hn">'+esc(d.n)+'</div>':'')+'<div class="acts" style="justify-content:center;margin-top:10px"><button data-h="open">Ouvrir la fiche</button><button data-h="close">Fermer</button></div></div>';
   hfit();
 }
-function hfit(){var f=document.querySelector('#hres .hf');if(!f)return;var im=f.querySelector('img,.nop');if(!im)return;im.style.height='';var cur=im.getBoundingClientRect().height,rest=document.documentElement.scrollHeight-cur,vh=window.innerHeight,h=Math.max(180,Math.min(cur,vh-rest-6));im.style.height=h+'px'}
+function hfit(){var f=document.querySelector('#hres .hf');if(!f)return;var im=f.querySelector('img,.nop'),sg=document.querySelector('#home .sig');if(!im||!sg)return;im.style.height='';var cur=im.getBoundingClientRect().height,bot=sg.getBoundingClientRect().bottom+window.scrollY,h=Math.max(180,Math.min(560,cur+window.innerHeight-bot-8));im.style.height=h+'px'}
 window.addEventListener('resize',hfit);
 function hrefresh(){if(hid)hfilm(hid)}
 function hgo(){var v=$('hq').value.trim();if(!v){toast('Tape le titre d’un film.');return}var r=hfind(v);if(r.length===1)hfilm(r[0].id);else hlist(r)}
@@ -823,7 +823,7 @@ $('hres').onclick=function(e){
 function route(){var l=location.hash==='#liste';$('home').style.display=l?'none':'';$('app').style.display=l?'':'none';window.scrollTo(0,0);if(l)render();else hcount()}
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-$('ver').textContent='Version 26';
+$('ver').textContent='Version 27';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
