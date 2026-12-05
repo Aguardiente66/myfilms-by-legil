@@ -392,7 +392,7 @@ select option{color:#3b4fd8;background:#fff}
 <script>
 (function(){
 var GN={28:'Action',12:'Aventure',16:'Animation',35:'Comédie',80:'Crime',99:'Documentaire',18:'Drame',10751:'Familial',14:'Fantastique',36:'Histoire',27:'Horreur',10402:'Musique',9648:'Mystère',10749:'Romance',878:'Science-fiction',10770:'Téléfilm',53:'Thriller',10752:'Guerre',37:'Western'};
-var KEY='myfilms-collection-v1',KT='myfilms-tmdb-key',items=[],cur=null,poster='',ok=true,tmr=null,srv=false,cwd=null,sup=false,dr=null,synced=false,dirty=false,DK='myfilms-dirty',tctl=null,IDRE=/^[A-Za-z0-9_-]{1,40}$/,PRE=/^\/[A-Za-z0-9._-]{1,80}$/;
+var KEY='myfilms-collection-v1',KT='myfilms-tmdb-key',items=[],cur=null,poster='',ok=true,tmr=null,srv=false,cwd=null,sup=false,dr=null,synced=false,dirty=false,gen=0,DK='myfilms-dirty',tctl=null,IDRE=/^[A-Za-z0-9_-]{1,40}$/,PRE=/^\/[A-Za-z0-9._-]{1,80}$/;
 try{dirty=!!localStorage.getItem(DK)}catch(e){}
 var $=function(i){return document.getElementById(i)};
 function S(v,n){return typeof v==='string'?v.slice(0,n):''}
@@ -526,14 +526,14 @@ function gWrite(list,id){
 function grun(tries){
   var rid=null,rver=null;
   return gHint().then(function(){return gFind()}).then(function(f){rid=f&&f.id;rver=f&&String(f.version);return rid?gRead(rid):[]}).then(function(raw){
-    var a=clean(raw),first=!synced;synced=true;lastOk=new Date();needLogin=false;
+    var a=clean(raw),first=!synced,g0=gen;synced=true;lastOk=new Date();needLogin=false;
     var send=dirty||(first&&!a.length&&items.length>0);
     items=send?merge(items,a):a;
     try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}
     if(!send){lastErr='';status();render();return}
     return (rid?gVersion(rid):Promise.resolve(null)).then(function(v){
       if(rid&&v!==rver){if(tries<=0)gFail('conflit persistant, nouvel essai plus tard');return grun(tries-1)}
-      return gWrite(items,rid).then(function(){lastErr='';setDirty(false);lastOk=new Date();status();render()});
+      return gWrite(items,rid).then(function(){lastErr='';if(gen===g0)setDirty(false);lastOk=new Date();status();render()});
     });
   });
 }
@@ -551,7 +551,7 @@ function pull(){
 function push(){pull()}
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){ok=false}
-  setDirty(true);if(gOn)push();else status();
+  gen++;setDirty(true);if(gOn)push();else status();
 }
 function gConnect(){
   $('stmsg').textContent='Connexion à Google…';
@@ -570,7 +570,7 @@ function gDisconnect(){
 }
 $('gbtn').onclick=function(){if(gOn&&!needLogin)gDisconnect();else gConnect()};
 function canPull(){return !document.hidden&&!$('ed').classList.contains('on')}
-document.addEventListener('visibilitychange',function(){if(gOn&&canPull())pull()});
+document.addEventListener('visibilitychange',function(){if(!gOn)return;if(document.hidden){if(dirty&&!needLogin)pull()}else if(canPull())pull()});
 window.addEventListener('online',function(){if(gOn&&canPull())pull()});
 document.addEventListener('pointerup',function(){if(gOn&&needLogin&&!busy)pull()},true);
 setInterval(function(){if(gOn&&!needLogin&&(!synced||dirty)&&canPull())pull()},30000);
