@@ -336,7 +336,7 @@ select option{color:#3b4fd8;background:#fff}
   <div class="row">
     <select id="fg" aria-label="Filtrer par genre"><option value="">Tous les genres</option></select>
     <select id="so" aria-label="Trier">
-      <option value="t">Tri : titre</option><option value="yd">Année : récents d’abord</option><option value="ya">Année : anciens d’abord</option><option value="n">Ajoutés récemment</option><option value="o">Ordre perso</option>
+      <option value="t">Ordre alphabétique (A → Z)</option><option value="yd">Année : récents d’abord</option><option value="ya">Année : anciens d’abord</option><option value="n">Ajoutés récemment</option><option value="o">Ordre perso</option>
     </select>
   </div>
   <div id="bc"></div>
@@ -996,7 +996,7 @@ $('hres').onclick=function(e){
 function route(){var l=location.hash==='#liste';$('home').style.display=l?'none':'';$('app').style.display=l?'':'none';window.scrollTo(0,0);if(l)render();else hcount()}
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-$('ver').textContent='Version 40';
+$('ver').textContent='Version 41';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
