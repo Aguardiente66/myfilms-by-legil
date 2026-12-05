@@ -695,7 +695,7 @@ $('del').onclick=function(){
   if(!cur)return;
   if(confirm('Supprimer ce disque de la collection ?')){items=items.map(function(x){return x.id===cur?{id:x.id,del:true,u:Date.now()}:x});save();close();render()}
 };
-function go(li){if(sup||!li)return;var f=li.getAttribute('data-fid');if(f){cwd=f;navPush('dir',f);render()}else open(li.getAttribute('data-id'))}
+function go(li){if(sup||!li)return;var f=li.getAttribute('data-fid');if(f){cwd=f;navPush('dir',f);render();window.scrollTo(0,0)}else open(li.getAttribute('data-id'))}
 $('list').onclick=function(e){go(e.target.closest('li'))};
 $('list').onkeydown=function(e){if(e.key==='Enter')go(e.target.closest('li'))};
 ['q','fs','ff','fg','so'].forEach(function(i){$(i).oninput=render});
@@ -950,7 +950,7 @@ $('hres').onclick=function(e){
 function route(){var l=location.hash==='#liste';$('home').style.display=l?'none':'';$('app').style.display=l?'':'none';window.scrollTo(0,0);if(l)render();else hcount()}
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-$('ver').textContent='Version 36';
+$('ver').textContent='Version 37';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
