@@ -1004,8 +1004,15 @@ $('hq').oninput=function(){var v=this.value.trim();if(!v){hclear();return}hlist(
 $('hq').onkeydown=function(e){if(e.key==='Enter')hgo()};
 $('hrnd').onclick=function(){
   var d=discsAll();if(!d.length){toast('Aucun disque dans la collection.');return}
-  var p=d.length>1?d.filter(function(x){return x.id!==hlast}):d;
-  hlast=p[rint(p.length)].id;$('hq').value='';hfilm(hlast);
+  // Tirage sans remise : chaque film sort une fois avant que le paquet soit remélangé.
+  var KD='myfilms-tires',vus=[];try{vus=JSON.parse(localStorage.getItem(KD)||'[]')}catch(x){}
+  if(!Array.isArray(vus))vus=[];
+  var p=d.filter(function(x){return vus.indexOf(x.id)<0});
+  if(!p.length){vus=[];p=d.length>1?d.filter(function(x){return x.id!==hlast}):d}
+  hlast=p[rint(p.length)].id;vus.push(hlast);
+  var ids=d.map(function(x){return x.id});vus=vus.filter(function(id){return ids.indexOf(id)>-1});
+  try{localStorage.setItem(KD,JSON.stringify(vus))}catch(x){}
+  $('hq').value='';hfilm(hlast);
 };
 $('hres').onclick=function(e){
   var b=e.target.closest('button');if(!b)return;
@@ -1016,7 +1023,7 @@ $('hres').onclick=function(e){
 function route(){var l=location.hash==='#liste';$('home').style.display=l?'none':'';$('app').style.display=l?'':'none';window.scrollTo(0,0);if(l)render();else hcount()}
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-$('ver').textContent='Version 42';
+$('ver').textContent='Version 43';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
