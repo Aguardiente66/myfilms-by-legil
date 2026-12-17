@@ -582,9 +582,9 @@ function gConnect(){
   });
 }
 function gDisconnect(){
-  var t=gTok;gOn=false;needLogin=false;gTok=null;synced=false;
+  // L'autorisation Google est commune aux applis by Le Gil : on ne la retire pas, sinon les autres seraient déconnectées.
+  gOn=false;needLogin=false;gTok=null;synced=false;
   try{localStorage.removeItem(GFLAG);localStorage.removeItem(HK)}catch(e){}
-  try{if(t&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(t,function(){})}catch(e){}
   status();$('stmsg').textContent='Déconnecté de Google. Tes films restent dans cet appareil et dans ton Drive. '+$('stmsg').textContent;
 }
 $('gbtn').onclick=function(){if(gOn&&!needLogin)gDisconnect();else gConnect()};
@@ -1023,7 +1023,7 @@ $('hres').onclick=function(e){
 function route(){var l=location.hash==='#liste';$('home').style.display=l?'none':'';$('app').style.display=l?'':'none';window.scrollTo(0,0);if(l)render();else hcount()}
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-$('ver').textContent='Version 43';
+$('ver').textContent='Version 44';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
