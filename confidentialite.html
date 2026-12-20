@@ -2,17 +2,18 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#8141ed">
 <title>Confidentialité – My Films by Le Gil</title>
 <style>
 body{margin:0;background:#eef3fd;color:#14213a;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:720px;margin:0 auto;padding:24px 18px 60px}
+main{max-width:720px;margin:0 auto;padding:24px 18px calc(60px + env(safe-area-inset-bottom,0px))}
 h1{font-size:1.6rem;margin:.2em 0}
 h2{font-size:1.1rem;margin:1.6em 0 .3em;color:#2a3a8a}
 a{color:#3b4fd8}
 .back{display:inline-block;margin-bottom:8px;font-weight:700;text-decoration:none}
 .maj{color:#5d6b85;font-size:.9rem}
+html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom,0px);background:#8141ed;z-index:2147483647;pointer-events:none}
 </style>
 </head>
 <body>

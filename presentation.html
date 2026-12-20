@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>My Films — Ai-je déjà ce film ? On regarde quoi ce soir ?</title>
 <meta name="description" content="Ai-je déjà ce film ? My Films vous répond et vous évite les doublons. On regarde quoi ce soir ? Le hasard décide. Gratuit, sans publicité, sans compte, hors ligne.">
 <meta name="theme-color" content="#8141ed">
@@ -111,6 +111,8 @@ a{color:#93b4ff}
 .card::before{background:repeating-linear-gradient(-45deg,#05071a 0 12px,#e9edff 12px 24px)}
 .shots .pc{border-color:rgba(140,150,255,.3)}
 footer strong{color:#fff}
+body{padding-bottom:env(safe-area-inset-bottom,0px)}
+html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom,0px);background:#8141ed;z-index:2147483647;pointer-events:none}
 </style>
 </head>
 <body>
