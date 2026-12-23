@@ -392,13 +392,13 @@ html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-ar
 <div id="ed" role="dialog" aria-modal="true" aria-label="Fiche du disque">
   <div class="sheet">
     <h1 id="edt">Ajouter un disque</h1>
-    <label for="f-t">Titre (tape quelques lettres pour chercher)</label><input id="f-t" autocomplete="off">
+    <label for="f-t">Titre (tape quelques lettres pour chercher)</label><input id="f-t" autocomplete="off" maxlength="200">
     <div class="sg" id="sg"></div>
     <div class="row">
       <div><label for="f-y">Année</label><input id="f-y" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"></div>
       <div><label for="f-f">Format</label><select id="f-f"><option>Blu-ray</option><option>4K UHD</option><option>DVD</option><option>Numérique</option></select></div>
     </div>
-    <label for="f-e">Éditeur / plateforme</label><select id="f-ep" aria-label="Plateforme" hidden><option value="">Choisir une plateforme…</option><option>Amazon Prime Video</option><option>Apple TV (iTunes)</option><option>Canal VOD</option><option>Google TV (Google Play Films)</option><option>YouTube Films</option><option>Orange VOD</option><option>SFR Play</option><option>Bbox VOD (Bouygues)</option><option>Rakuten TV</option><option value="__o">Autre…</option></select><div class="dd" id="ep-dd" hidden><button type="button" id="ep-b" aria-haspopup="listbox" aria-expanded="false"><span id="ep-t">Choisir une plateforme…</span></button><ul id="ep-l" role="listbox" aria-label="Plateformes" hidden></ul></div><input id="f-e">
+    <label for="f-e">Éditeur / plateforme</label><select id="f-ep" aria-label="Plateforme" hidden><option value="">Choisir une plateforme…</option><option>Amazon Prime Video</option><option>Apple TV (iTunes)</option><option>Canal VOD</option><option>Google TV (Google Play Films)</option><option>YouTube Films</option><option>Orange VOD</option><option>SFR Play</option><option>Bbox VOD (Bouygues)</option><option>Rakuten TV</option><option value="__o">Autre…</option></select><div class="dd" id="ep-dd" hidden><button type="button" id="ep-b" aria-haspopup="listbox" aria-expanded="false"><span id="ep-t">Choisir une plateforme…</span></button><ul id="ep-l" role="listbox" aria-label="Plateformes" hidden></ul></div><input id="f-e" maxlength="200">
     <label for="f-g">Genres (séparés par des virgules)</label><input id="f-g" placeholder="Action, Science-fiction">
     <label for="f-r">Durée (en minutes)</label><input id="f-r" inputmode="numeric" maxlength="3">
     <label for="f-o">Résumé</label><textarea id="f-o" rows="3" maxlength="600"></textarea>
@@ -406,7 +406,7 @@ html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-ar
     <div class="msg" id="scmsg"></div>
     <div class="row">
       <div><label for="f-s">Statut</label><select id="f-s"><option value="a">À voir</option><option value="v">Vu</option></select></div>
-      <div><label for="f-l">Prêté à</label><input id="f-l" placeholder="Vide = chez toi"></div>
+      <div><label for="f-l">Prêté à</label><input id="f-l" maxlength="100" placeholder="Vide = chez toi"></div>
     </div>
     <label for="f-n">Notes</label><textarea id="f-n" rows="3" maxlength="2000"></textarea>
     <div class="foot">
@@ -420,7 +420,7 @@ html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-ar
 <script>
 (function(){
 var GN={28:'Action',12:'Aventure',16:'Animation',35:'Comédie',80:'Crime',99:'Documentaire',18:'Drame',10751:'Familial',14:'Fantastique',36:'Histoire',27:'Horreur',10402:'Musique',9648:'Mystère',10749:'Romance',878:'Science-fiction',10770:'Téléfilm',53:'Thriller',10752:'Guerre',37:'Western'};
-var lastCwd=null,rootSo='t',KEY='myfilms-collection-v1',KT='myfilms-tmdb-key',items=[],cur=null,poster='',ok=true,tmr=null,srv=false,cwd=null,sup=false,dr=null,synced=false,dirty=false,gen=0,DK='myfilms-dirty',tctl=null,IDRE=/^[A-Za-z0-9_-]{1,40}$/,PRE=/^\/[A-Za-z0-9._-]{1,80}$/;
+var lastCwd=null,rootSo='t',KEY='myfilms-collection-v1',KT='myfilms-tmdb-key',items=[],cur=null,poster='',ok=true,tmr=null,srv=false,cwd=null,sup=false,dr=null,synced=false,dirty=false,gen=0,JK='myfilms-google-join',DK='myfilms-dirty',tctl=null,IDRE=/^[A-Za-z0-9_-]{1,40}$/,PRE=/^\/[A-Za-z0-9._-]{1,80}$/;
 try{dirty=!!localStorage.getItem(DK)}catch(e){}
 var $=function(i){return document.getElementById(i)};
 function S(v,n){return typeof v==='string'?v.slice(0,n):''}
@@ -460,6 +460,19 @@ var BK='myfilms-last-export';
 var GCLIENT='942122623739-8furl2jomo2rd25u7h0reqqgk6caoq9u.apps.googleusercontent.com',GS='https://www.googleapis.com/auth/drive.appdata',GFLAG='myfilms-google',GNAME='my-films.json';
 var HK='myfilms-google-hint',gOn=false,gTok=null,gExp=0,gLoad=null,needLogin=false,busy=false,again=false,lastOk=null,lastErr='';
 try{gOn=!!GCLIENT&&localStorage.getItem(GFLAG)==='1'}catch(e){}
+// Reprend ce qu'une autre fenêtre ouverte de l'appli a enregistré entre-temps (la fiche la plus récente gagne).
+function absorb(){
+  var a,ix={},ch=false;
+  try{a=clean(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch(e){return false}
+  items.forEach(function(x,i){ix[x.id]=i});
+  a.forEach(function(y){
+    var i=ix[y.id];
+    if(i===undefined){if(!(y.del&&Date.now()-(y.u||0)>90*86400000)){items.push(y);ch=true}}
+    else if((y.u||0)>(items[i].u||0)){items[i]=y;ch=true}
+  });
+  return ch;
+}
+window.addEventListener('storage',function(e){if(e.key===KEY&&e.newValue&&absorb()&&!dr){status();render()}});
 function setDirty(v){dirty=v;try{if(v)localStorage.setItem(DK,'1');else localStorage.removeItem(DK)}catch(e){}}
 function lastExport(){try{var t=parseInt(localStorage.getItem(BK)||'',10);return isNaN(t)?null:t}catch(e){return null}}
 function failHint(){return 'connexion impossible (pas d’Internet, ou Google injoignable)'}
@@ -556,6 +569,16 @@ function grun(tries){
   var rid=null,rver=null;
   return gHint().then(function(){return gFind()}).then(function(f){rid=f&&f.id;rver=f&&String(f.version);return rid?gRead(rid):[]}).then(function(raw){
     var a=clean(raw),first=!synced,g0=gen;synced=true;lastOk=new Date();needLogin=false;
+    absorb();try{if(localStorage.getItem(DK))dirty=true}catch(e){}
+    if(joining()){
+      var ids={};a.forEach(function(x){ids[x.id]=1});
+      var there=a.filter(function(x){return x.k!=='f'&&!x.del}).length,miss=discsAll().filter(function(x){return !ids[x.id]}).length;
+      if(there&&miss){
+        if(!confirm('Ce compte Google contient déjà une collection de '+there+(there>1?' films':' film')+'. '+(miss>1?miss+' films de cet appareil n’y sont pas.':'1 film de cet appareil n’y est pas.')+'\n\nOK : réunir les deux collections.\nAnnuler : ne pas se connecter, rien ne change.')){var ce=new Error('annulé');ce.kind='cancel';throw ce}
+        setDirty(true);
+      }
+      join(false);
+    }
     var send=dirty||(first&&!a.length&&items.length>0);
     items=send?merge(items,a):a;
     try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}
@@ -566,11 +589,15 @@ function grun(tries){
     });
   });
 }
+// Vrai entre l'appui sur « Se connecter avec Google » et la première synchronisation réussie.
+function joining(){try{return localStorage.getItem(JK)==='1'}catch(e){return false}}
+function join(v){try{if(v)localStorage.setItem(JK,'1');else localStorage.removeItem(JK)}catch(e){}}
 function pull(){
   if(!gOn){status();return}
   if(busy){again=true;return}
   busy=true;lastErr='';
   grun(3).catch(function(e){
+    if(e&&e.kind==='cancel'){gDisconnect();$('stmsg').textContent='Connexion annulée. Ta collection n’a pas changé.';return}
     if(e&&e.kind==='popup'||e&&e.kind==='auth')needLogin=true;
     else if(e&&e.kind==='denied'){needLogin=true;lastErr='connexion à Google refusée'}
     else if(!lastErr)lastErr=failHint();
@@ -579,12 +606,14 @@ function pull(){
 }
 function push(){pull()}
 function save(){
+  absorb();
   try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){ok=false}
   gen++;setDirty(true);if(gOn)push();else status();
 }
 function gConnect(){
   $('stmsg').textContent='Connexion à Google…';
   getToken().then(function(){return gHint()}).then(function(){
+    if(!gOn)join(true);
     gOn=true;needLogin=false;try{localStorage.setItem(GFLAG,'1')}catch(e){}
     synced=false;lastErr='';pull();
   }).catch(function(e){
@@ -593,7 +622,7 @@ function gConnect(){
 }
 function gDisconnect(){
   // L'autorisation Google est commune aux applis by Le Gil : on ne la retire pas, sinon les autres seraient déconnectées.
-  gOn=false;needLogin=false;gTok=null;synced=false;
+  gOn=false;needLogin=false;gTok=null;synced=false;join(false);
   try{localStorage.removeItem(GFLAG);localStorage.removeItem(HK)}catch(e){}
   status();$('stmsg').textContent='Déconnecté de Google. Tes films restent dans cet appareil et dans ton Drive. '+$('stmsg').textContent;
 }
@@ -607,7 +636,15 @@ function warn(){status()}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function cls(f){return f==='4K UHD'?'uhd':f==='DVD'?'dvd':''}
+// Un film ou un dossier dont le dossier parent n'existe plus (supprimé sur un autre appareil) revient à l'accueil ; une boucle entre dossiers est coupée.
+function fixTree(){
+  var fo={};items.forEach(function(x){if(x.k==='f'&&!x.del)fo[x.id]=x});
+  Object.keys(fo).forEach(function(k){if(fo[k].par&&!fo[fo[k].par])fo[k].par=null});
+  Object.keys(fo).sort().forEach(function(k){var c=fo[k].par,n=0;while(c&&c!==k&&n++<1000)c=fo[c].par;if(c===k)fo[k].par=null});
+  items.forEach(function(x){if(x.k!=='f'&&x.fo&&!fo[x.fo])x.fo=null});
+}
 function render(){
+  fixTree();
   hcount();hrefresh();incStat();
   var discs=items.filter(function(x){return x.k!=='f'&&!x.del}),fl=items.filter(function(x){return x.k==='f'});
   if(cwd&&!fl.some(function(f){return f.id===cwd}))cwd=null;
@@ -617,7 +654,7 @@ function render(){
   fge.innerHTML=oh;fge.value=cv;
   // Tri : dans un dossier, année (anciens d'abord) par défaut, ou ordre perso s'il a été rangé à la main ; à l'accueil, le tri choisi.
   if(cwd!==lastCwd){if(lastCwd===null)rootSo=$('so').value;var cf=fl.filter(function(f){return f.id===cwd})[0];$('so').value=cwd?(cf&&cf.m?'o':'ya'):rootSo;lastCwd=cwd}
-  var q=$('q').value.trim().toLowerCase(),fs=$('fs').value,ff=$('ff').value,fg=fge.value,so=$('so').value;
+  var q=hnorm($('q').value).trim(),fs=$('fs').value,ff=$('ff').value,fg=fge.value,so=$('so').value;
   function yr(d){var y=parseInt(d.y,10);return isNaN(y)?null:y}
   function cmp(a,b){
     if(so==='yd'||so==='ya'){var x=yr(a),y=yr(b);if(x===null&&y!==null)return 1;if(y===null&&x!==null)return -1;if(x!==y)return so==='yd'?y-x:x-y}
@@ -633,7 +670,7 @@ function render(){
     if(fs==='l'&&!d.l)return false;
     if((fs==='a'||fs==='v')&&d.s!==fs)return false;
     if(!q)return true;
-    return [d.t,d.e,d.c,d.l,d.n,d.y].join(' ').toLowerCase().indexOf(q)>-1;
+    return hnorm([d.t,d.e,d.c,d.l,d.n,d.y].join(' ')).indexOf(q)>-1;
   }).sort(cmp);
   var nf=[fs,ff,fg].filter(Boolean).length;$('cfx').querySelector('.flt').textContent='Filtrer'+(nf?' ('+nf+')':'');
   $('cnt').textContent=(active&&r.length!==discs.length)?r.length+' / '+discs.length+' films':discs.length+(discs.length>1?' films':' film');
@@ -701,7 +738,9 @@ SEL.forEach(function(id){var s=document.getElementById(id);if(s)dd(s)});
 document.addEventListener('click',function(e){all.forEach(function(o){if(!o.wrap.contains(e.target))o.close()})});
 })();
 
+var fseq=0,dseq=0;// numéro de fiche et de film choisi : une réponse TMDB en retard est ignorée
 function open(id){
+  fseq++;dseq++;clearTimeout(tmr);
   cur=id;var d=items.filter(function(x){return x.id===id})[0]||{f:'Blu-ray',s:'a'};
   $('edt').textContent=id?'Modifier le disque':'Ajouter un disque';
   $('f-t').value=d.t||'';$('f-y').value=d.y||'';$('f-f').value=d.f||'Blu-ray';$('f-e').value=d.e||'';epSync();
@@ -714,12 +753,16 @@ function open(id){
   $('del').style.display=id?'':'none';$('scmsg').textContent='';
   $('ed').classList.add('on');if(!(history.state&&history.state.k==='dlg'))navPush('dlg');
 }
-function close(){$('ed').classList.remove('on');cur=null;navPop('dlg')}
+function close(){fseq++;dseq++;clearTimeout(tmr);$('ed').classList.remove('on');cur=null;navPop('dlg')}
 $('add').onclick=function(){open(null)};
 $('cancel').onclick=close;
 $('save').onclick=function(){
   var t=$('f-t').value.trim();
   if(!t){$('scmsg').textContent='Le titre est obligatoire.';$('f-t').focus();return}
+  if(!cur){
+    var ny=$('f-y').value.replace(/\D/g,'').slice(0,4),same=discsAll().filter(function(x){return hnorm(x.t).trim()===hnorm(t)&&(!x.y||!ny||x.y===ny)})[0];
+    if(same&&!confirm('« '+same.t+' » est déjà dans ta collection ('+[same.y,same.f].filter(Boolean).join(', ')+').\n\nL’ajouter quand même ?'))return;
+  }
   var d={id:cur||uid(),t:t,y:$('f-y').value.replace(/\D/g,'').slice(0,4),f:$('f-f').value,e:$('f-e').value.trim(),fo:$('f-d').value||null,p:(PRE.test(poster)?poster:''),g:$('f-g').value.split(',').map(function(x){return x.trim()}).filter(Boolean),dt:((items.filter(function(x){return x.id===cur})[0]||{}).dt||Date.now()),o:((items.filter(function(x){return x.id===cur})[0]||{}).o),u:Date.now(),s:$('f-s').value,l:$('f-l').value.trim(),n:$('f-n').value.trim(),rt:(function(v){return v>0&&v<1000?v:undefined})(parseInt($('f-r').value,10)),ov:$('f-o').value.trim()||undefined};
   if(cur){items=items.map(function(x){return x.id===cur?d:x})}else{items.push(d)}
   save();close();render();
@@ -760,8 +803,9 @@ function tmDetails(id){
 }
 function fillDetails(m){
   $('f-r').value='';$('f-o').value=m.overview?String(m.overview).slice(0,600):'';growN();
+  var s=++dseq;
   tmDetails(m.id).then(function(j){
-    if(!j)return;
+    if(!j||s!==dseq)return;
     if(j.runtime>0)$('f-r').value=j.runtime;
     if(j.overview)$('f-o').value=String(j.overview).slice(0,600);
     growN();
@@ -779,7 +823,7 @@ function show(res){
 }
 $('f-t').oninput=function(){
   clearTimeout(tmr);$('scmsg').textContent='';var v=this.value.trim();if(v.length<2){$('sg').innerHTML='';return}
-  tmr=setTimeout(function(){tm(v).then(function(r){if(r)show(r)})},400);
+  var s=fseq;tmr=setTimeout(function(){tm(v).then(function(r){if(r&&s===fseq)show(r)})},400);
 };
 $('bfu').onclick=function(e){var b=e.target.closest('button');if(b)open(b.getAttribute('data-id'))};
 $('bf').onclick=function(){
@@ -807,7 +851,7 @@ $('bf').onclick=function(){
     });
   })();
 };
-$('nfold').onclick=function(e){e.preventDefault();e.stopPropagation();var n=prompt('Nom du nouveau dossier :');if(n&&n.trim()){items.push({id:uid(),k:'f',t:n.trim(),par:cwd,u:Date.now()});save();render()}};
+$('nfold').onclick=function(e){e.preventDefault();e.stopPropagation();var n=prompt('Nom du nouveau dossier :');if(n&&n.trim()){items.push({id:uid(),k:'f',t:n.trim().slice(0,200),par:cwd,u:Date.now()});save();render()}};
 $('bc').onclick=function(e){
   var b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-up')){
@@ -816,8 +860,8 @@ $('bc').onclick=function(e){
     render();return;
   }
   var a=b.getAttribute('data-a'),f=items.filter(function(x){return x.id===cwd})[0],n;
-  if(a==='new'){n=prompt('Nom du nouveau dossier :');if(n&&n.trim()){items.push({id:uid(),k:'f',t:n.trim(),par:cwd,u:Date.now()});save();render()}}
-  else if(a==='ren'&&f){n=prompt('Nouveau nom du dossier :',f.t);if(n&&n.trim()){f.t=n.trim();f.u=Date.now();save();render()}}
+  if(a==='new'){n=prompt('Nom du nouveau dossier :');if(n&&n.trim()){items.push({id:uid(),k:'f',t:n.trim().slice(0,200),par:cwd,u:Date.now()});save();render()}}
+  else if(a==='ren'&&f){n=prompt('Nouveau nom du dossier :',f.t);if(n&&n.trim()){f.t=n.trim().slice(0,200);f.u=Date.now();save();render()}}
   else if(a==='del'&&f&&confirm('Supprimer le dossier « '+f.t+' » ? Son contenu (disques et sous-dossiers) sera déplacé dans le dossier parent.')){
     var up=f.par||null;
     items.forEach(function(x){if(x.k==='f'){if((x.par||null)===cwd){x.par=up;x.u=Date.now()}}else if((x.fo||null)===cwd){x.fo=up;x.u=Date.now()}});
@@ -952,12 +996,12 @@ $('file').onchange=function(){
     try{
       var a=JSON.parse(r.result);if(!Array.isArray(a))throw 0;a=clean(a);
       var idx={};items.forEach(function(x,i){idx[x.id]=i});
-      var n=0;a.forEach(function(x){
+      var n=0,nd=0;a.forEach(function(x){
         if(!x||!x.t||x.del)return;
-        if(!(x.id in idx)){items.push(x);n++}
-        else if(items[idx[x.id]].del){x.u=Date.now();items[idx[x.id]]=x;n++}
+        if(!(x.id in idx)){items.push(x);if(x.k==='f')nd++;else n++}
+        else if(items[idx[x.id]].del){x.u=Date.now();items[idx[x.id]]=x;if(x.k==='f')nd++;else n++}
       });
-      save();render();$('stmsg').textContent=n+' disque(s) importé(s).';
+      save();render();$('stmsg').textContent=!n&&!nd?'Rien de nouveau dans ce fichier : tout est déjà dans ta collection.':'Import terminé : '+n+(n>1?' films':' film')+(nd?' et '+nd+(nd>1?' dossiers':' dossier'):'')+'.';
     }catch(e){$('stmsg').textContent='Fichier invalide : choisis un export de cette appli.'}
   };
   r.readAsText(f);this.value='';
@@ -1014,14 +1058,14 @@ sw.addEventListener('pointerup',end);sw.addEventListener('pointercancel',end);tr
 $('hq').oninput=function(){var v=this.value.trim();if(!v){hclear();return}hlist(hfind(v))};
 $('hq').onkeydown=function(e){if(e.key==='Enter')hgo()};
 $('hrnd').onclick=function(){
-  var d=discsAll();if(!d.length){toast('Aucun disque dans la collection.');return}
+  var d=discsAll().filter(hsup),sv=$('hsw').dataset.v;if(!d.length){toast(sv==='all'?'Aucun film dans la collection.':sv==='num'?'Aucun film numérique dans la collection.':'Aucun film physique dans la collection.');return}
   // Tirage sans remise : chaque film sort une fois avant que le paquet soit remélangé.
   var KD='myfilms-tires',vus=[];try{vus=JSON.parse(localStorage.getItem(KD)||'[]')}catch(x){}
   if(!Array.isArray(vus))vus=[];
   var p=d.filter(function(x){return vus.indexOf(x.id)<0});
-  if(!p.length){vus=[];p=d.length>1?d.filter(function(x){return x.id!==hlast}):d}
+  if(!p.length){vus=vus.filter(function(id){return !d.some(function(x){return x.id===id})});p=d.length>1?d.filter(function(x){return x.id!==hlast}):d}
   hlast=p[rint(p.length)].id;vus.push(hlast);
-  var ids=d.map(function(x){return x.id});vus=vus.filter(function(id){return ids.indexOf(id)>-1});
+  var ids=discsAll().map(function(x){return x.id});vus=vus.filter(function(id){return ids.indexOf(id)>-1});
   try{localStorage.setItem(KD,JSON.stringify(vus))}catch(x){}
   $('hq').value='';hfilm(hlast);
 };
@@ -1034,7 +1078,7 @@ $('hres').onclick=function(e){
 function route(){var l=location.hash==='#liste';$('home').style.display=l?'none':'';$('app').style.display=l?'':'none';window.scrollTo(0,0);if(l)render();else hcount()}
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-$('ver').textContent='Version 48';
+$('ver').textContent='Version 49';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
