@@ -326,6 +326,7 @@ select option{color:#3b4fd8;background:#fff}
 .cfx summary .acts{position:absolute;left:0;top:50%;transform:translateY(-50%)}
 .cfx .flt{font-size:1.02rem;font-weight:600}
 .cfx summary #cnt{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0;font-family:'Archivo Black',Inter,sans-serif!important;font-weight:400!important;color:#fff!important;-webkit-text-fill-color:#fff;border:0!important;background:radial-gradient(ellipse 60% 120% at 20% 60%,rgba(90,58,208,.85),transparent 75%),radial-gradient(ellipse 50% 120% at 80% 35%,rgba(202,100,246,.8),transparent 75%),#06050f!important;box-shadow:inset 0 0 8px 2px rgba(5,6,20,.7),0 3px 10px rgba(120,80,255,.3)!important;text-shadow:0 1px 4px rgba(5,6,30,.7);font-size:.7rem;padding:3px 9px;border-radius:99px;white-space:nowrap;}
+#hd .ftop{margin:0 0 14px}#hd .ftop button{white-space:nowrap}
 #totop{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:4;width:48px;height:48px;min-width:0;padding:0;margin:0;border:0!important;background:transparent!important;box-shadow:none!important;color:#7a4cf0!important;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px rgba(255,255,255,.9))}#totop.on{opacity:1;pointer-events:auto}
 html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom,0px);background:#8141ed;z-index:2147483647;pointer-events:none}
 </style>
@@ -346,6 +347,11 @@ html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-ar
 <main id="app" style="display:none">
   <div id="hd">
   <div class="ttl"><a class="back" href="#" aria-label="Accueil" title="Accueil"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg></a><h1><a href="#">Ma collection</a></h1></div>
+  <div class="foot ftop">
+    <button id="exp" title="Exporter une sauvegarde de ma collection">Exporter</button>
+    <button id="imp">Importer</button>
+    <input id="file" type="file" accept=".json,.txt,application/json,text/plain" hidden>
+  </div>
   <div class="bar">
     <input id="q" type="search" placeholder="Rechercher un titre, un éditeur, un prêt…" aria-label="Rechercher">
   </div>
@@ -371,11 +377,6 @@ html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-ar
   <div id="bc"></div>
   </div>
   <ul id="list"></ul>
-  <div class="foot">
-    <button id="exp">Exporter (sauvegarde)</button>
-    <button id="imp">Importer</button>
-    <input id="file" type="file" accept=".json,.txt,application/json,text/plain" hidden>
-  </div>
   <p class="m" id="stmsg"></p>
   <details><summary>Réglages</summary>
     <div id="gsec" hidden>
@@ -970,8 +971,8 @@ function growN(){growT('f-n');growT('f-o')}
 $('f-n').addEventListener('input',function(){growT('f-n')});
 $('f-o').addEventListener('input',function(){growT('f-o')});
 function dayStr(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
-function expDone(msg){try{localStorage.setItem(BK,String(Date.now()))}catch(e){}status();if(msg)$('stmsg').textContent=msg+' '+$('stmsg').textContent}
-function expCancel(){$('stmsg').textContent='Sauvegarde annulée : rien n’a été enregistré. '+$('stmsg').textContent}
+function expDone(msg){try{localStorage.setItem(BK,String(Date.now()))}catch(e){}status();toast(msg||'Sauvegarde téléchargée.');if(msg)$('stmsg').textContent=msg+' '+$('stmsg').textContent}
+function expCancel(){toast('Sauvegarde annulée.');$('stmsg').textContent='Sauvegarde annulée : rien n’a été enregistré. '+$('stmsg').textContent}
 function expDownload(b,name){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);expDone('')}
 $('exp').onclick=function(){
   var name='my-films-sauvegarde-'+dayStr()+'.json',b=new Blob([JSON.stringify(items.filter(function(x){return !x.del}),null,1)],{type:'application/json'});
@@ -1003,8 +1004,8 @@ $('file').onchange=function(){
         if(!(x.id in idx)){items.push(x);if(x.k==='f')nd++;else n++}
         else if(items[idx[x.id]].del){x.u=Date.now();items[idx[x.id]]=x;if(x.k==='f')nd++;else n++}
       });
-      save();render();$('stmsg').textContent=!n&&!nd?'Rien de nouveau dans ce fichier : tout est déjà dans ta collection.':'Import terminé : '+n+(n>1?' films':' film')+(nd?' et '+nd+(nd>1?' dossiers':' dossier'):'')+'.';
-    }catch(e){$('stmsg').textContent='Fichier invalide : choisis un export de cette appli.'}
+      save();render();$('stmsg').textContent=!n&&!nd?'Rien de nouveau dans ce fichier : tout est déjà dans ta collection.':'Import terminé : '+n+(n>1?' films':' film')+(nd?' et '+nd+(nd>1?' dossiers':' dossier'):'')+'.';toast($('stmsg').textContent);
+    }catch(e){$('stmsg').textContent='Fichier invalide : choisis un export de cette appli.';toast($('stmsg').textContent)}
   };
   r.readAsText(f);this.value='';
 };
@@ -1081,7 +1082,7 @@ function route(){var l=location.hash==='#liste';$('home').style.display=l?'none'
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 $('totop').onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
-$('ver').textContent='Version 51';
+$('ver').textContent='Version 52';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
