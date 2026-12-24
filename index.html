@@ -462,7 +462,7 @@ items=items.filter(function(x){return !(x.del&&Date.now()-(x.u||0)>90*86400000)}
 var BK='myfilms-last-export';
 // Identifiant d'application Google (public, non secret). Vide = synchronisation Google masquée.
 var GCLIENT='942122623739-8furl2jomo2rd25u7h0reqqgk6caoq9u.apps.googleusercontent.com',GS='https://www.googleapis.com/auth/drive.appdata',GFLAG='myfilms-google',GNAME='my-films.json';
-var HK='myfilms-google-hint',gOn=false,gTok=null,gExp=0,gLoad=null,needLogin=false,busy=false,again=false,lastOk=null,lastErr='';
+var HK='myfilms-google-hint',gOn=false,gTok=null,gExp=0,gLoad=null,needLogin=false,gOkT=null,busy=false,again=false,lastOk=null,lastErr='';
 try{gOn=!!GCLIENT&&localStorage.getItem(GFLAG)==='1'}catch(e){}
 // Reprend ce qu'une autre fenêtre ouverte de l'appli a enregistré entre-temps (la fiche la plus récente gagne).
 function absorb(){
@@ -505,12 +505,13 @@ function status(){
   $('stmsg').textContent=m;gui();
 }
 function gHintGet(){try{return localStorage.getItem(HK)||''}catch(e){return ''}}
+// Lit l'adresse du compte à chaque nouvelle connexion : si ce n'est plus le même compte, on demandera avant de réunir les collections.
 function gHint(){
-  if(gHintGet())return Promise.resolve();
+  if(gTok&&gTok===gOkT&&gHintGet())return Promise.resolve();
   return gApi('https://www.googleapis.com/drive/v3/about?fields='+encodeURIComponent('user(emailAddress)'))
     .then(function(r){return r.ok?r.json():null}).then(function(j){
       var m=j&&j.user&&j.user.emailAddress;
-      if(m&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){try{localStorage.setItem(HK,m)}catch(e){}}
+      if(m&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){var h=gHintGet();if(gOn&&h&&h.toLowerCase()!==m.toLowerCase()){join(true);synced=false}try{localStorage.setItem(HK,m)}catch(e){}gOkT=gTok}
     }).catch(function(e){if(e&&(e.kind==='popup'||e.kind==='auth'||e.kind==='denied'))throw e});
 }
 function gFail(msg,kind){lastErr=msg;var e=new Error(msg);e.kind=kind||'api';throw e}
@@ -577,8 +578,8 @@ function grun(tries){
     if(joining()){
       var ids={};a.forEach(function(x){ids[x.id]=1});
       var there=a.filter(function(x){return x.k!=='f'&&!x.del}).length,miss=discsAll().filter(function(x){return !ids[x.id]}).length;
-      if(there&&miss){
-        if(!confirm('Ce compte Google contient déjà une collection de '+there+(there>1?' films':' film')+'. '+(miss>1?miss+' films de cet appareil n’y sont pas.':'1 film de cet appareil n’y est pas.')+'\n\nOK : réunir les deux collections.\nAnnuler : ne pas se connecter, rien ne change.')){var ce=new Error('annulé');ce.kind='cancel';throw ce}
+      if(miss){
+        if(there&&!confirm('Ce compte Google contient déjà une collection de '+there+(there>1?' films':' film')+'. '+(miss>1?miss+' films de cet appareil n’y sont pas.':'1 film de cet appareil n’y est pas.')+'\n\nOK : réunir les deux collections.\nAnnuler : ne pas se connecter, rien ne change.')){var ce=new Error('annulé');ce.kind='cancel';throw ce}
         setDirty(true);
       }
       join(false);
@@ -1083,7 +1084,7 @@ function route(){var l=location.hash==='#liste';$('home').style.display=l?'none'
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 $('totop').onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
-$('ver').textContent='Version 55';
+$('ver').textContent='Version 56';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
