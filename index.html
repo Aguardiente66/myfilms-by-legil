@@ -321,6 +321,16 @@ select option{color:#3b4fd8;background:#fff}
 .cfx .flt svg{width:24px;height:24px}
 .cfx .flt[aria-expanded=true]{box-shadow:0 0 0 3px rgba(202,100,246,.55),0 6px 18px rgba(120,80,255,.28)!important}
 .cfx .flt[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-7px;right:-5px;min-width:19px;height:19px;line-height:19px;border-radius:10px;background:#d6246e;color:#fff;font-size:.72rem;font-weight:700;text-align:center;padding:0 4px;box-sizing:border-box}
+.gr{flex:none;width:52px;height:50px;min-width:0;padding:0;margin:0;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:16px;border:2px solid transparent!important;color:#fff!important;background-color:transparent!important;background-origin:border-box;background-image:var(--au),linear-gradient(90deg,#5a3ad0,#8141ed 35%,#ca64f6 75%,#d9a0ff)!important;background-clip:padding-box,padding-box,padding-box,padding-box,padding-box,border-box!important;box-shadow:inset 0 0 14px 4px rgba(5,6,20,.8),0 6px 18px rgba(120,80,255,.28)!important}
+.gr svg{width:24px;height:24px}.gr[aria-expanded=true]{box-shadow:0 0 0 3px rgba(202,100,246,.55),0 6px 18px rgba(120,80,255,.28)!important}
+#fv{text-align:center}#fv[hidden],#fe[hidden],#edt[hidden]{display:none!important}#fv{--ink:#14213a;--mut:#5d6b85;color:var(--ink)}@media (prefers-color-scheme:dark){#fv{--ink:#e8edf7;--mut:#9aa8c4}}#fvn{color:var(--ink)!important;-webkit-text-fill-color:currentColor}#fv .hn{color:var(--ink)}#fvm{color:var(--mut)}
+#fvp img,#fvp .nop{width:min(100%,440px);height:auto;max-height:none;aspect-ratio:2/3;object-fit:cover;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin:0 auto 14px;border-radius:14px;border:2.5px solid var(--ring);background:var(--line)}
+#fvp .nop{padding:16px;font-weight:600;font-size:1.4rem;background:var(--acc);color:var(--onacc)}
+#fv.mod #fvp img,#fv.mod #fvp .nop{width:120px}#fv.mod #fvp .nop{font-size:.8rem;padding:6px}#fv.mod #fvx,#fv.mod #fvc{display:none}
+.fvt{display:flex;align-items:center;gap:12px;text-align:left}.fvt h1{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+#fvm{text-align:left;margin:6px 0 0}#fvx .hnl,#fvx .hn{max-width:none}#fvx{margin-bottom:16px}
+#fvc{width:100%}
+#list li .tag{background:#fff1cc}#list li .tag.v{background:#dcfce7}#list li .tag.l{background:#ffe4de}
 #pfi{margin-bottom:12px}
 #app.par #list,#app.par #bc,#app.par~#totop{display:none!important}
 #ppa .cft{display:flex;align-items:center;justify-content:space-between;margin:6px 0 16px}#ppa .cft .acts{margin:0}#ppa .ftop{margin:0 0 14px}
@@ -400,6 +410,14 @@ html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-ar
 <div id="ed" role="dialog" aria-modal="true" aria-label="Fiche du disque">
   <div class="sheet">
     <h1 id="edt">Ajouter un disque</h1>
+    <div id="fv" hidden>
+      <div id="fvp"></div>
+      <div class="fvt"><h1 id="fvn"></h1><button type="button" id="fvb" class="gr" aria-expanded="false" aria-controls="fe" aria-label="Modifier la fiche" title="Modifier la fiche"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path fill-rule="evenodd" d="M9.97 4.68L10.17 1.36L13.83 1.36L14.03 4.68L15.75 5.39L18.23 3.18L20.82 5.77L18.61 8.25L19.32 9.97L22.64 10.17L22.64 13.83L19.32 14.03L18.61 15.75L20.82 18.23L18.23 20.82L15.75 18.61L14.03 19.32L13.83 22.64L10.17 22.64L9.97 19.32L8.25 18.61L5.77 20.82L3.18 18.23L5.39 15.75L4.68 14.03L1.36 13.83L1.36 10.17L4.68 9.97L5.39 8.25L3.18 5.77L5.77 3.18L8.25 5.39zM12 8.300a3.700 3.700 0 100 7.400 3.700 3.700 0 000-7.400z"/></svg></button></div>
+      <p class="m" id="fvm"></p>
+      <div id="fvx"></div>
+      <button type="button" id="fvc">Fermer</button>
+    </div>
+    <div id="fe">
     <label for="f-t">Titre (tape quelques lettres pour chercher)</label><input id="f-t" autocomplete="off" maxlength="200">
     <div class="sg" id="sg"></div>
     <div class="row">
@@ -421,6 +439,7 @@ html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-ar
       <button class="p" id="save">Enregistrer</button>
       <button id="cancel">Annuler</button>
       <button class="del" id="del">Supprimer</button>
+    </div>
     </div>
   </div>
 </div>
@@ -763,10 +782,22 @@ document.addEventListener('click',function(e){all.forEach(function(o){if(!o.wrap
 })();
 
 var fseq=0,dseq=0;// numéro de fiche et de film choisi : une réponse TMDB en retard est ignorée
-function open(id){
+// Fiche d'un film : l'affiche et les informations d'abord ; la roue ouvre les champs à modifier.
+function fmod(v){$('fv').classList.toggle('mod',v);$('fvb').setAttribute('aria-expanded',v);$('fe').hidden=!v;if(v){growN()}}
+function fvp(p,t){
+  $('fvp').innerHTML=p?'<img alt="Affiche de '+esc(t)+'" src="https://image.tmdb.org/t/p/w500'+p+'">':'<div class="nop">'+esc(t)+'</div>';$('fvn').textContent=t||'';
+}
+function fview(d){
+  fvp(d.p,d.t);
+  $('fvm').textContent=[d.y,d.f,fmtDur(d.rt),(d.g||[]).slice(0,3).join(', ')].filter(Boolean).join(' · ');
+  $('fvx').innerHTML=(d.ov?'<div class="hnl">Résumé</div><div class="hn">'+esc(d.ov)+'</div>':'')+(d.n&&d.n.trim()?'<div class="hnl">Notes</div><div class="hn">'+esc(d.n)+'</div>':'');
+}
+$('fvb').onclick=function(){fmod($('fe').hidden)};
+$('fvc').onclick=function(){close()};
+function open(id,mod){
   fseq++;dseq++;clearTimeout(tmr);
   cur=id;var d=items.filter(function(x){return x.id===id})[0]||{f:'Blu-ray',s:'a'};
-  $('edt').textContent=id?'Modifier le disque':'Ajouter un disque';
+  $('edt').hidden=!!id;$('fv').hidden=!id;if(id)fview(d);
   $('f-t').value=d.t||'';$('f-y').value=d.y||'';$('f-f').value=d.f||'Blu-ray';$('f-e').value=d.e||'';epSync();
   poster=d.p||'';$('sg').innerHTML='';$('f-g').value=(d.g||[]).join(', ');
   var fs0=items.filter(function(x){return x.k==='f'});
@@ -775,7 +806,7 @@ function open(id){
   fs0.map(function(f){return{id:f.id,l:fp(f)}}).sort(function(a,b){return a.l.localeCompare(b.l,'fr',{sensitivity:'base'})}).forEach(function(f){fo+='<option value="'+f.id+'">'+esc(f.l)+'</option>'});
   $('f-d').innerHTML=fo;$('f-d').value=id?(d.fo||''):(cwd||'');$('f-s').value=d.s||'a';$('f-l').value=d.l||'';$('f-n').value=d.n||'';$('f-r').value=d.rt||'';$('f-o').value=d.ov||'';growN();
   $('del').style.display=id?'':'none';$('scmsg').textContent='';
-  $('ed').classList.add('on');if(!(history.state&&history.state.k==='dlg'))navPush('dlg');
+  $('ed').classList.add('on');$('ed').scrollTop=0;fmod(!id||!!mod);if(!(history.state&&history.state.k==='dlg'))navPush('dlg');
 }
 function close(){fseq++;dseq++;clearTimeout(tmr);$('ed').classList.remove('on');cur=null;navPop('dlg')}
 $('add').onclick=function(){open(null)};
@@ -835,7 +866,7 @@ function fillDetails(m){
     growN();
   });
 }
-function pick(m,keep){fillDetails(m);$('f-t').value=m.title;$('f-y').value=(m.release_date||'').slice(0,4);poster=m.poster_path||'';$('f-g').value=(m.genre_ids||[]).map(function(i){return GN[i]}).filter(Boolean).join(', ');if(!keep){$('sg').innerHTML='';$('scmsg').textContent=''}}
+function pick(m,keep){fillDetails(m);$('f-t').value=m.title;$('f-y').value=(m.release_date||'').slice(0,4);poster=m.poster_path||'';if(cur)fvp(PRE.test(poster)?poster:'',m.title);$('f-g').value=(m.genre_ids||[]).map(function(i){return GN[i]}).filter(Boolean).join(', ');if(!keep){$('sg').innerHTML='';$('scmsg').textContent=''}}
 function show(res){
   var h='';res.slice(0,6).forEach(function(m,i){
     h+='<button type="button" data-i="'+i+'">'+(m.poster_path?'<img class="po" alt="" src="https://image.tmdb.org/t/p/w154'+m.poster_path+'">':'')+'<span>'+esc(m.title)+' ('+esc((m.release_date||'').slice(0,4)||'?')+')</span></button>';
@@ -849,7 +880,7 @@ $('f-t').oninput=function(){
   clearTimeout(tmr);$('scmsg').textContent='';var v=this.value.trim();if(v.length<2){$('sg').innerHTML='';return}
   var s=fseq;tmr=setTimeout(function(){tm(v).then(function(r){if(r&&s===fseq)show(r)})},400);
 };
-$('bfu').onclick=function(e){var b=e.target.closest('button');if(b)open(b.getAttribute('data-id'))};
+$('bfu').onclick=function(e){var b=e.target.closest('button');if(b)open(b.getAttribute('data-id'),true)};
 $('bf').onclick=function(){
   if(!tk()){$('stmsg').textContent='Ajoute d’abord ta clé TMDB.';return}
   var todo=incomplets(),n=0,i=0;
@@ -1103,7 +1134,7 @@ function route(){panel('');var l=location.hash==='#liste';$('home').style.displa
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 $('totop').onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
-$('ver').textContent='Version 58';
+$('ver').textContent='Version 59';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
