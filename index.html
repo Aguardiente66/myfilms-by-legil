@@ -585,6 +585,12 @@ function grun(tries){
       join(false);
     }
     var send=dirty||(first&&!a.length&&items.length>0);
+    if(!send){
+      // Une fiche récente de cet appareil absente de Google a été écrasée par un autre appareil : on la renvoie.
+      var gx={};a.forEach(function(x){gx[x.id]=x});
+      var rec=items.filter(function(x){var y=gx[x.id];return (x.u||0)>(y?(y.u||0):Date.now()-90*86400000)});
+      if(rec.length){items=rec;send=true}
+    }
     items=send?merge(items,a):a;
     try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}
     if(!send){lastErr='';status();render();return}
@@ -1084,7 +1090,7 @@ function route(){var l=location.hash==='#liste';$('home').style.display=l?'none'
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 $('totop').onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
-$('ver').textContent='Version 56';
+$('ver').textContent='Version 57';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
