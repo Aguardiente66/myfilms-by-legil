@@ -829,10 +829,42 @@ function open(id,mod){
   $('f-d').innerHTML=fo;$('f-d').value=id?(d.fo||''):(cwd||'');$('f-s').value=d.s||'a';$('f-l').value=d.l||'';$('f-n').value=d.n||'';$('f-r').value=d.rt||'';$('f-o').value=d.ov||'';growN();
   $('del').style.display=id?'':'none';$('scmsg').textContent='';
   $('ed').classList.add('on');$('ed').scrollTop=0;fmod(!id||!!mod);if(!(history.state&&history.state.k==='dlg'))navPush('dlg');
+  hist=[];hg='';vu=etat();
 }
 function close(){fseq++;dseq++;clearTimeout(tmr);$('ed').classList.remove('on');cur=null;navPop('dlg')}
 $('add').onclick=function(){open(null)};
-$('cancel').onclick=close;$('edb').onclick=close;
+$('edb').onclick=close;
+// Annuler (v66). Ajout : vide la page. Modification : annule la dernière action, puis celle d'avant ; quand il n'y a plus rien à annuler, retour à la fiche.
+var hist=[],vu={},hg='',NOM={'f-t':'titre','f-y':'année','f-f':'format','f-e':'éditeur','f-ep':'plateforme','f-g':'genres','f-r':'durée','f-o':'résumé','f-d':'dossier','f-s':'statut','f-l':'prêté à','f-n':'notes',p:'film choisi'};
+function etat(){var o={p:poster};Object.keys(NOM).forEach(function(k){if(k!=='p'&&k!=='f-ep')o[k]=$(k).value});return o}
+// Garde les anciennes valeurs de ce qui vient de changer ; une case remplie d'une traite compte pour une action.
+function note(g){
+  if(!cur)return;
+  var n=etat(),v={},k,c=false,h=hist[hist.length-1];
+  for(k in n)if(n[k]!==vu[k]){v[k]=vu[k];c=true}
+  vu=n;if(!c)return;
+  if(h&&hg===g){for(k in v)if(!(k in h.v))h.v[k]=v[k]}else{hist.push({g:g,v:v});hg=g}
+}
+// Film choisi dans la recherche : une seule action, avec le titre tapé juste avant.
+function noteP(a){
+  var h=hist[hist.length-1],v={};['f-t','f-y','f-g','f-r','f-o','p'].forEach(function(k){v[k]=a[k]});
+  if(h&&h.g==='f-t'){v['f-t']=h.v['f-t'];hist.pop()}
+  hist.push({g:'p',v:v});hg='';vu=etat();
+}
+function defaire(){
+  var h,k,c;note('');hg='';
+  do{h=hist.pop();if(!h){open(cur);return}c=false;for(k in h.v)if(h.v[k]!==vu[k])c=true}while(!c);
+  for(k in h.v)if(k==='p')poster=h.v.p;else $(k).value=h.v[k];
+  if('f-t' in h.v){clearTimeout(tmr);fseq++;$('sg').innerHTML='';$('scmsg').textContent=''}
+  if('p' in h.v){dseq++;fvp(PRE.test(poster)?poster:'',$('f-t').value)}
+  epSync();growN();vu=etat();toast('Annulé : '+(NOM[h.g]||'dernier changement'));
+}
+$('fe').addEventListener('input',function(e){note(e.target.id)});
+$('fe').addEventListener('change',function(e){note(e.target.id);hg=''});
+$('f-ep').addEventListener('change',function(){note('f-ep');hg=''});
+// Page d'ajout vide pour le film suivant ; le format et le dossier sont gardés.
+function neuf(f,fo){open(null);$('f-f').value=f;epSync();$('f-d').value=fo;if($('f-d').selectedIndex<0)$('f-d').value=''}
+$('cancel').onclick=function(){if(cur)defaire();else neuf($('f-f').value,$('f-d').value)};
 $('save').onclick=function(){
   var t=$('f-t').value.trim();
   if(!t){$('scmsg').textContent='Le titre est obligatoire.';$('f-t').focus();return}
@@ -844,8 +876,7 @@ $('save').onclick=function(){
   if(cur){items=items.map(function(x){return x.id===cur?d:x})}else{items.push(d)}
   save();
   if(cur){close();render();return}
-  // Ajout : la page reste ouverte et vide pour le film suivant ; le format et le dossier sont gardés.
-  render();open(null);$('f-f').value=d.f;epSync();$('f-d').value=d.fo||'';if($('f-d').selectedIndex<0)$('f-d').value='';
+  render();neuf(d.f,d.fo||'');
   toast(ok?'« '+t+' » ajouté':'Le stockage de cet appareil ne marche pas : voir Paramètres.');
 };
 $('del').onclick=function(){
@@ -889,10 +920,10 @@ function fillDetails(m){
     if(!j||s!==dseq)return;
     if(j.runtime>0)$('f-r').value=j.runtime;
     if(j.overview)$('f-o').value=String(j.overview).slice(0,600);
-    growN();
+    growN();vu=etat();
   });
 }
-function pick(m,keep){fillDetails(m);$('f-t').value=m.title;$('f-y').value=(m.release_date||'').slice(0,4);poster=m.poster_path||'';if(cur)fvp(PRE.test(poster)?poster:'',m.title);$('f-g').value=(m.genre_ids||[]).map(function(i){return GN[i]}).filter(Boolean).join(', ');if(!keep){$('sg').innerHTML='';$('scmsg').textContent=''}}
+function pick(m,keep){var a=etat();fillDetails(m);$('f-t').value=m.title;$('f-y').value=(m.release_date||'').slice(0,4);poster=m.poster_path||'';if(cur)fvp(PRE.test(poster)?poster:'',m.title);$('f-g').value=(m.genre_ids||[]).map(function(i){return GN[i]}).filter(Boolean).join(', ');if(!keep){$('sg').innerHTML='';$('scmsg').textContent=''}if(cur)noteP(a)}
 function show(res){
   var h='';res.slice(0,6).forEach(function(m,i){
     h+='<button type="button" data-i="'+i+'">'+(m.poster_path?'<img class="po" alt="" src="https://image.tmdb.org/t/p/w154'+m.poster_path+'">':'')+'<span>'+esc(m.title)+' ('+esc((m.release_date||'').slice(0,4)||'?')+')</span></button>';
@@ -1160,7 +1191,7 @@ function route(){panel('');var l=location.hash==='#liste';$('home').style.displa
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 $('totop').onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
-$('ver').textContent='Version 65';
+$('ver').textContent='Version 66';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
