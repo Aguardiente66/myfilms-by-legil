@@ -284,7 +284,7 @@ select option{color:#3b4fd8;background:#fff}
 #ed .sheet .foot{margin-bottom:12px}
 #edt{font-family:'Archivo Black',Inter,sans-serif!important;font-weight:400!important;background:linear-gradient(90deg,#4a2fc0,#8141ed 45%,#c44dff);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;letter-spacing:-.01em;display:inline-block;transform:skewX(-8deg);transform-origin:left}
 #ed #sg{margin-top:3px}
-#ed #sg::before{content:"";display:block;flex:none;height:12px;margin:0 11% 3px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20300%2012%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22q%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%235a3ad0%22%2F%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%239b4bea%22%2F%3E%3Cstop%20offset%3D%22.8%22%20stop-color%3D%22%23d591f6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ac7ee1%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M2%209%20Q150%20-3%20298%204%20Q150%204%202%209Z%22%20fill%3D%22url%28%23q%29%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;pointer-events:none}
+#ed #ftl::before{content:"";display:block;flex:none;height:12px;margin:0 11% 3px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20300%2012%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22q%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%235a3ad0%22%2F%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%239b4bea%22%2F%3E%3Cstop%20offset%3D%22.8%22%20stop-color%3D%22%23d591f6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ac7ee1%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M2%209%20Q150%20-3%20298%204%20Q150%204%202%209Z%22%20fill%3D%22url%28%23q%29%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;pointer-events:none}
 /* accueil : moins d'espace en haut */
 #home{padding-top:8px}
 #home h1.hgo{height:28px;margin:0 0 4px}
@@ -338,6 +338,9 @@ select option{color:#3b4fd8;background:#fff}
 #ppa #cnt{margin:0;font-family:'Archivo Black',Inter,sans-serif!important;font-weight:400!important;color:#fff!important;-webkit-text-fill-color:#fff;border:0!important;background:radial-gradient(ellipse 60% 120% at 20% 60%,rgba(90,58,208,.85),transparent 75%),radial-gradient(ellipse 50% 120% at 80% 35%,rgba(202,100,246,.8),transparent 75%),#06050f!important;box-shadow:inset 0 0 8px 2px rgba(5,6,20,.7),0 3px 10px rgba(120,80,255,.3)!important;text-shadow:0 1px 4px rgba(5,6,30,.7);font-size:.7rem;padding:3px 9px;border-radius:99px;white-space:nowrap;}
 #hd .ftop{margin:0 0 14px}#hd .ftop button{white-space:nowrap}
 #totop{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:4;width:48px;height:48px;min-width:0;padding:0;margin:0;border:0!important;background:transparent!important;box-shadow:none!important;color:#7a4cf0!important;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px rgba(255,255,255,.9))}#totop.on{opacity:1;pointer-events:auto}
+/* boutons Enregistrer et Annuler sous le titre, toujours visibles v65 */
+#ed{scroll-padding-top:calc(84px + env(safe-area-inset-top,0px))}#ed #ftl{margin-top:3px}#ed .sheet .foh{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;margin:0 -14px;padding:6px 14px 16px;background:linear-gradient(#f4f7fe 84%,rgba(244,247,254,0))}#ed .sheet .foh~.msg{margin:0 0 6px}#ed .sheet .foh~.msg:empty{margin:0}
+@media (prefers-color-scheme:dark){#ed .sheet .foh{background:linear-gradient(#0e1524 84%,rgba(14,21,36,0))}}
 .edh{display:flex;align-items:center;justify-content:space-between;gap:8px}#ed.film .edh{display:none}#edb{flex:none;width:44px;height:44px;margin:0 -9px 0 0;padding:0;border:0!important;background:transparent!important;box-shadow:none!important;color:#7a4cf0!important;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
 html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom,0px);background:#8141ed;z-index:2147483647;pointer-events:none}
 </style>
@@ -424,6 +427,12 @@ html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-ar
     </div>
     <div id="fe">
     <label for="f-t">Titre (tape quelques lettres pour chercher)</label><input id="f-t" autocomplete="off" maxlength="200">
+    <div id="ftl" aria-hidden="true"></div>
+    <div class="foot foh">
+      <button class="p" id="save">Enregistrer</button>
+      <button id="cancel">Annuler</button>
+    </div>
+    <div class="msg" id="scmsg"></div>
     <div class="sg" id="sg"></div>
     <div class="row">
       <div><label for="f-y">Année</label><input id="f-y" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"></div>
@@ -434,15 +443,12 @@ html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-ar
     <label for="f-r">Durée (en minutes)</label><input id="f-r" inputmode="numeric" maxlength="3">
     <label for="f-o">Résumé</label><textarea id="f-o" rows="3" maxlength="600"></textarea>
     <label for="f-d">Dossier</label><select id="f-d"></select>
-    <div class="msg" id="scmsg"></div>
     <div class="row">
       <div><label for="f-s">Statut</label><select id="f-s"><option value="a">À voir</option><option value="v">Vu</option></select></div>
       <div><label for="f-l">Prêté à</label><input id="f-l" maxlength="100" placeholder="Vide = chez toi"></div>
     </div>
     <label for="f-n">Notes</label><textarea id="f-n" rows="3" maxlength="2000"></textarea>
     <div class="foot">
-      <button class="p" id="save">Enregistrer</button>
-      <button id="cancel">Annuler</button>
       <button class="del" id="del">Supprimer</button>
     </div>
     </div>
@@ -1154,7 +1160,7 @@ function route(){panel('');var l=location.hash==='#liste';$('home').style.displa
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 $('totop').onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
-$('ver').textContent='Version 64';
+$('ver').textContent='Version 65';
 warn();render();pull();route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
