@@ -362,7 +362,7 @@ html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-ar
   <div id="hd">
   <div class="ttl"><a class="back" href="#" aria-label="Accueil" title="Accueil"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg></a><h1><a href="#">Ma collection</a></h1></div>
   <div class="bar">
-    <input id="q" type="search" placeholder="Rechercher un titre, un éditeur, un prêt…" aria-label="Rechercher">
+    <input id="q" type="search" placeholder="Titre, acteur, thème…" aria-label="Rechercher">
   </div>
   <div class="cfx" id="cfx">
   <button class="p" id="add" aria-label="Ajouter à ma collection"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Ajouter<span class="lg"> à ma collection</span></span></button>
@@ -458,7 +458,7 @@ html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-ar
 <script>
 (function(){
 var GN={28:'Action',12:'Aventure',16:'Animation',35:'Comédie',80:'Crime',99:'Documentaire',18:'Drame',10751:'Familial',14:'Fantastique',36:'Histoire',27:'Horreur',10402:'Musique',9648:'Mystère',10749:'Romance',878:'Science-fiction',10770:'Téléfilm',53:'Thriller',10752:'Guerre',37:'Western'};
-var lastCwd=null,rootSo='t',KEY='myfilms-collection-v1',KT='myfilms-tmdb-key',items=[],cur=null,poster='',ok=true,tmr=null,srv=false,cwd=null,sup=false,dr=null,synced=false,dirty=false,gen=0,JK='myfilms-google-join',DK='myfilms-dirty',tctl=null,IDRE=/^[A-Za-z0-9_-]{1,40}$/,PRE=/^\/[A-Za-z0-9._-]{1,80}$/;
+var lastCwd=null,rootSo='t',KEY='myfilms-collection-v1',KT='myfilms-tmdb-key',items=[],cur=null,poster='',ok=true,tmr=null,info=null,IX=new WeakMap(),srv=false,cwd=null,sup=false,dr=null,synced=false,dirty=false,gen=0,JK='myfilms-google-join',DK='myfilms-dirty',tctl=null,IDRE=/^[A-Za-z0-9_-]{1,40}$/,PRE=/^\/[A-Za-z0-9._-]{1,80}$/;
 try{dirty=!!localStorage.getItem(DK)}catch(e){}
 var $=function(i){return document.getElementById(i)};
 function S(v,n){return typeof v==='string'?v.slice(0,n):''}
@@ -480,15 +480,27 @@ function clean(a){
       if(typeof x.dt==='number')d.dt=x.dt;
       if(typeof x.c==='string')d.c=S(x.c,40);
       if(typeof x.o==='number'&&isFinite(x.o))d.o=x.o;
+      // Infos TMDB pour la recherche (v67) : ti numéro du film, ac acteurs, re réalisateur, kw thèmes, ta date de récupération. Effacées après six mois.
+      if(typeof x.ti==='number'&&x.ti>0)d.ti=Math.floor(x.ti);
+      if(d.ti&&typeof x.ta==='number'&&x.ta>0&&Date.now()-x.ta<183*86400000){d.ta=Math.min(x.ta,Date.now());d.ac=noms(x.ac,12);d.re=noms(x.re,4);d.kw=noms(x.kw,20)}
     }
     if(typeof x.u==='number')d.u=x.u;
     o.push(d);
   });
   return o;
 }
+function noms(a,n){return (Array.isArray(a)?a:[]).filter(function(s){return typeof s==='string'&&s.trim()}).map(function(s){return s.trim().slice(0,60)}).slice(0,n)}
+// Pose les infos TMDB sur une fiche, ou les retire (f vide).
+function mets(d,f){['ti','ta','ac','re','kw'].forEach(function(k){if(f&&f[k]!==undefined)d[k]=f[k];else delete d[k]});IX.delete(d)}
+// Recopie sur la fiche gardée (w) les infos TMDB plus récentes d'une autre copie du même film (l). La date de modification ne change pas : une vraie modification faite ailleurs n'est jamais écrasée.
+function greffe(w,l){
+  if(!l||w===l||w.del||l.del||!l.ta||l.ta<=(w.ta||0))return false;
+  if(w.ti?w.ti!==l.ti:(plat(w.t)!==plat(l.t)||(w.y||'')!==(l.y||'')))return false;
+  mets(w,l);return true;
+}
 function merge(loc,sv){
   var m={};sv.forEach(function(x){m[x.id]=x});
-  loc.forEach(function(x){var y=m[x.id];if(!y||(x.u||0)>(y.u||0))m[x.id]=x});
+  loc.forEach(function(x){var y=m[x.id];if(!y||(x.u||0)>(y.u||0)){if(y)greffe(x,y);m[x.id]=x}else greffe(y,x)});
   return Object.keys(m).map(function(k){return m[k]});
 }
 try{items=clean(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch(e){items=[];ok=false}
@@ -506,7 +518,8 @@ function absorb(){
   a.forEach(function(y){
     var i=ix[y.id];
     if(i===undefined){if(!(y.del&&Date.now()-(y.u||0)>90*86400000)){items.push(y);ch=true}}
-    else if((y.u||0)>(items[i].u||0)){items[i]=y;ch=true}
+    else if((y.u||0)>(items[i].u||0)){greffe(y,items[i]);items[i]=y;ch=true}
+    else if(greffe(items[i],y))ch=true;
   });
   return ch;
 }
@@ -630,9 +643,10 @@ function grun(tries){
     var send=dirty||(first&&!a.length&&items.length>0);
     if(!send){
       // Une fiche récente de cet appareil absente de Google a été écrasée par un autre appareil : on la renvoie.
-      var gx={};a.forEach(function(x){gx[x.id]=x});
+      var gx={},gf=false;a.forEach(function(x){gx[x.id]=x});
+      items.forEach(function(x){if(gx[x.id]&&greffe(gx[x.id],x))gf=true});
       var rec=items.filter(function(x){var y=gx[x.id];return (x.u||0)>(y?(y.u||0):Date.now()-90*86400000)});
-      if(rec.length){items=rec;send=true}
+      if(rec.length||gf){items=rec;send=true}
     }
     items=send?merge(items,a):a;
     try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}
@@ -708,7 +722,7 @@ function render(){
   fge.innerHTML=oh;fge.value=cv;
   // Tri : dans un dossier, année (anciens d'abord) par défaut, ou ordre perso s'il a été rangé à la main ; à l'accueil, le tri choisi.
   if(cwd!==lastCwd){if(lastCwd===null)rootSo=$('so').value;var cf=fl.filter(function(f){return f.id===cwd})[0];$('so').value=cwd?(cf&&cf.m?'o':'ya'):rootSo;lastCwd=cwd}
-  var q=hnorm($('q').value).trim(),fs=$('fs').value,ff=$('ff').value,fg=fge.value,so=$('so').value;
+  var q=$('q').value.trim(),fs=$('fs').value,ff=$('ff').value,fg=fge.value,so=$('so').value;
   function yr(d){var y=parseInt(d.y,10);return isNaN(y)?null:y}
   function cmp(a,b){
     if(so==='yd'||so==='ya'){var x=yr(a),y=yr(b);if(x===null&&y!==null)return 1;if(y===null&&x!==null)return -1;if(x!==y)return so==='yd'?y-x:x-y}
@@ -717,15 +731,16 @@ function render(){
     return a.t.localeCompare(b.t,'fr',{sensitivity:'base'});
   }
   var active=!!(q||fs||ff||fg);
-  var r=discs.filter(function(d){
+  var rg=null,r=discs.filter(function(d){
     if(!active&&(d.fo||null)!==cwd)return false;
     if(ff&&d.f!==ff)return false;
     if(fg&&(d.g||[]).indexOf(fg)<0)return false;
     if(fs==='l'&&!d.l)return false;
     if((fs==='a'||fs==='v')&&d.s!==fs)return false;
-    if(!q)return true;
-    return hnorm([d.t,d.e,d.c,d.l,d.n,d.y].join(' ')).indexOf(q)>-1;
-  }).sort(cmp);
+    return true;
+  });
+  if(q){rg=trouve(r,q);r=r.filter(function(d){return rg[d.id]})}
+  r.sort(function(a,b){return rg&&rg[b.id]-rg[a.id]||cmp(a,b)});
   var nf=[fs,ff,fg].filter(Boolean).length;$('bfi').dataset.n=nf||'';
   $('cnt').textContent=(active&&r.length!==discs.length)?r.length+' / '+discs.length+' films':discs.length+(discs.length>1?' films':' film');
   function kids(id){var o=[id];fl.forEach(function(f){if((f.par||null)===id)o=o.concat(kids(f.id))});return o}
@@ -821,7 +836,7 @@ function open(id,mod){
   cur=id;var d=items.filter(function(x){return x.id===id})[0]||{f:'Blu-ray',s:'a'};
   $('ed').classList.toggle('film',!!id);$('edt').hidden=!!id;$('fv').hidden=!id;if(id)fview(d);
   $('f-t').value=d.t||'';$('f-y').value=d.y||'';$('f-f').value=d.f||'Blu-ray';$('f-e').value=d.e||'';epSync();
-  poster=d.p||'';$('sg').innerHTML='';$('f-g').value=(d.g||[]).join(', ');
+  poster=d.p||'';info=d.ti?{ti:d.ti,ta:d.ta,ac:d.ac,re:d.re,kw:d.kw}:null;$('sg').innerHTML='';$('f-g').value=(d.g||[]).join(', ');
   var fs0=items.filter(function(x){return x.k==='f'});
   function fp(f){var o=f.t,c=f.par||null,k=0;while(c&&k++<20){var q0=fs0.filter(function(x){return x.id===c})[0];if(!q0)break;o=q0.t+' / '+o;c=q0.par||null}return o}
   var fo='<option value="">(Accueil, aucun dossier)</option>';
@@ -836,7 +851,7 @@ $('add').onclick=function(){open(null)};
 $('edb').onclick=close;
 // Annuler (v66). Ajout : vide la page. Modification : annule la dernière action, puis celle d'avant ; quand il n'y a plus rien à annuler, retour à la fiche.
 var hist=[],vu={},hg='',NOM={'f-t':'titre','f-y':'année','f-f':'format','f-e':'éditeur','f-ep':'plateforme','f-g':'genres','f-r':'durée','f-o':'résumé','f-d':'dossier','f-s':'statut','f-l':'prêté à','f-n':'notes',p:'film choisi'};
-function etat(){var o={p:poster};Object.keys(NOM).forEach(function(k){if(k!=='p'&&k!=='f-ep')o[k]=$(k).value});return o}
+function etat(){var o={p:poster,i:info};Object.keys(NOM).forEach(function(k){if(k!=='p'&&k!=='f-ep')o[k]=$(k).value});return o}
 // Garde les anciennes valeurs de ce qui vient de changer ; une case remplie d'une traite compte pour une action.
 function note(g){
   if(!cur)return;
@@ -847,14 +862,14 @@ function note(g){
 }
 // Film choisi dans la recherche : une seule action, avec le titre tapé juste avant.
 function noteP(a){
-  var h=hist[hist.length-1],v={};['f-t','f-y','f-g','f-r','f-o','p'].forEach(function(k){v[k]=a[k]});
+  var h=hist[hist.length-1],v={};['f-t','f-y','f-g','f-r','f-o','p','i'].forEach(function(k){v[k]=a[k]});
   if(h&&h.g==='f-t'){v['f-t']=h.v['f-t'];hist.pop()}
   hist.push({g:'p',v:v});hg='';vu=etat();
 }
 function defaire(){
   var h,k,c;note('');hg='';
   do{h=hist.pop();if(!h){open(cur);return}c=false;for(k in h.v)if(h.v[k]!==vu[k])c=true}while(!c);
-  for(k in h.v)if(k==='p')poster=h.v.p;else $(k).value=h.v[k];
+  for(k in h.v)if(k==='p')poster=h.v.p;else if(k==='i')info=h.v.i;else $(k).value=h.v[k];
   if('f-t' in h.v){clearTimeout(tmr);fseq++;$('sg').innerHTML='';$('scmsg').textContent=''}
   if('p' in h.v){dseq++;fvp(PRE.test(poster)?poster:'',$('f-t').value)}
   epSync();growN();vu=etat();toast('Annulé : '+(NOM[h.g]||'dernier changement'));
@@ -873,8 +888,9 @@ $('save').onclick=function(){
     if(same&&!confirm('« '+same.t+' » est déjà dans ta collection ('+[same.y,same.f].filter(Boolean).join(', ')+').\n\nL’ajouter quand même ?'))return;
   }
   var d={id:cur||uid(),t:t,y:$('f-y').value.replace(/\D/g,'').slice(0,4),f:$('f-f').value,e:$('f-e').value.trim(),fo:$('f-d').value||null,p:(PRE.test(poster)?poster:''),g:$('f-g').value.split(',').map(function(x){return x.trim()}).filter(Boolean),dt:((items.filter(function(x){return x.id===cur})[0]||{}).dt||Date.now()),o:((items.filter(function(x){return x.id===cur})[0]||{}).o),u:Date.now(),s:$('f-s').value,l:$('f-l').value.trim(),n:$('f-n').value.trim(),rt:(function(v){return v>0&&v<1000?v:undefined})(parseInt($('f-r').value,10)),ov:$('f-o').value.trim()||undefined};
+  mets(d,info);
   if(cur){items=items.map(function(x){return x.id===cur?d:x})}else{items.push(d)}
-  save();
+  save();raj();
   if(cur){close();render();return}
   render();neuf(d.f,d.fo||'');
   toast(ok?'« '+t+' » ajouté':'Le stockage de cet appareil ne marche pas : voir Paramètres.');
@@ -889,29 +905,62 @@ $('list').onkeydown=function(e){if(e.key==='Enter')go(e.target.closest('li'))};
 ['q','fs','ff','fg','so'].forEach(function(i){$(i).oninput=render});
 function rint(n){var lim=4294967296-(4294967296%n),a=new Uint32Array(1);if(!window.crypto||!crypto.getRandomValues)return Math.floor(Math.random()*n);do{crypto.getRandomValues(a)}while(a[0]>=lim);return a[0]%n}
 function tk(){try{return localStorage.getItem(KT)||''}catch(e){return ''}}
-function incomplets(){return items.filter(function(d){return d.k!=='f'&&!d.del&&(!(d.g&&d.g.length)||!d.rt||!d.ov)})}
+function incomplets(){return items.filter(function(d){return d.k!=='f'&&!d.del&&(!(d.g&&d.g.length)||!d.rt||!d.ov||(tk()&&!d.ta))})}
 function incStat(){
   var l=incomplets(),n=l.length;$('bfz').hidden=!n;$('bf').hidden=!tk();
   $('bfn').textContent=n+(n>1?' fiches incomplètes : touche pour voir lesquelles':' fiche incomplète : touche pour la voir');
-  $('bfu').innerHTML=l.map(function(d){var m=[];if(!(d.g&&d.g.length))m.push('genre');if(!d.rt)m.push('durée');if(!d.ov)m.push('résumé');
+  $('bfu').innerHTML=l.map(function(d){var m=[];if(!(d.g&&d.g.length))m.push('genre');if(!d.rt)m.push('durée');if(!d.ov)m.push('résumé');if(tk()&&!d.ta)m.push('acteurs et thèmes');
     return '<li><button type="button" data-id="'+esc(d.id)+'"><b>'+esc(d.t)+(d.y?' ('+esc(d.y)+')':'')+'</b><span>manque : '+m.join(', ')+'</span></button></li>'}).join('');
 }
 $('tk').value=tk();
 $('tks').onclick=function(){try{localStorage.setItem(KT,$('tk').value.trim());$('stmsg').textContent='Clé enregistrée.';incStat()}catch(e){$('stmsg').textContent='Stockage indisponible.'}};
-function tm(q){
+function tm(q,fond){
   if(!tk()){$('scmsg').textContent='Ajoute d’abord ta clé TMDB dans Paramètres.';return Promise.resolve([])}
-  if(tctl)tctl.abort();
-  var ctl=tctl=new AbortController(),timed=false,to=setTimeout(function(){timed=true;ctl.abort()},10000);
+  // « fond » : demande du bouton Compléter, qui ne gêne pas une recherche en cours dans « Ajouter un film ».
+  if(tctl&&!fond)tctl.abort();
+  var ctl=new AbortController(),timed=false,to=setTimeout(function(){timed=true;ctl.abort()},10000);if(!fond)tctl=ctl;
   return fetch('https://api.themoviedb.org/3/search/movie?api_key='+encodeURIComponent(tk())+'&language=fr-FR&query='+encodeURIComponent(q),{signal:ctl.signal})
     .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){return j.results||[]})
     .catch(function(e){
-      if(e&&e.name==='AbortError'&&!timed)return null;
+      if(e&&e.name==='AbortError'&&!timed)return null;if(fond)return [];
       $('scmsg').textContent=timed?'Recherche TMDB trop lente : réessaie.':'Recherche TMDB impossible (clé invalide ou hors ligne).';return [];
     }).then(function(r){clearTimeout(to);return r});
 }
 function tmDetails(id){
   if(!tk())return Promise.resolve(null);
-  return fetch('https://api.themoviedb.org/3/movie/'+encodeURIComponent(id)+'?api_key='+encodeURIComponent(tk())+'&language=fr-FR').then(function(r){return r.ok?r.json():null}).catch(function(){return null});
+  return fetch('https://api.themoviedb.org/3/movie/'+encodeURIComponent(id)+'?api_key='+encodeURIComponent(tk())+'&language=fr-FR&append_to_response=credits,keywords').then(function(r){return r.ok?r.json():null}).catch(function(){return null});
+}
+// Infos gardées pour la recherche : 12 premiers acteurs, réalisateur, thèmes.
+function infos(j){
+  var c=j&&j.credits,k=j&&j.keywords;if(!c||!(j.id>0))return null;
+  function nm(a){return (a||[]).map(function(x){return x&&x.name})}
+  return{ti:j.id,ta:Date.now(),ac:noms(nm(c.cast),12),re:noms(nm((c.crew||[]).filter(function(x){return x.job==='Director'})),4),kw:noms(nm(k&&(k.keywords||k.results)),20)};
+}
+function film(id){return items.filter(function(x){return x.id===id&&x.k!=='f'&&!x.del})[0]}
+// Le bon film parmi les réponses de TMDB : même affiche, sinon même année, sinon même titre. Dans le doute, aucun.
+function quel(r,d){
+  var t=plat(d.t),y=parseInt(d.y,10);
+  function an(x){return parseInt((x.release_date||'').slice(0,4),10)}
+  function mt(x){return !!t&&(plat(x.title)===t||plat(x.original_title)===t)}
+  function un(f){return r.filter(f)[0]}
+  return un(function(x){return x.id===d.ti})||(d.p&&un(function(x){return x.poster_path===d.p}))||(y?un(function(x){return an(x)===y&&mt(x)})||un(function(x){return an(x)===y})||un(function(x){return Math.abs(an(x)-y)===1&&mt(x)}):un(mt))||null;
+}
+// En arrière-plan : infos d'un film ajouté avant la réponse de TMDB, et actualisation tous les cinq mois.
+var rajOn=false;
+function raj(){
+  if(rajOn||!tk()||navigator.onLine===false)return;
+  var l=discsAll().filter(function(d){return d.ti&&(!d.ta||Date.now()-d.ta>150*86400000)}).map(function(d){return d.id}),n=0,ko=0;
+  if(!l.length)return;rajOn=true;
+  (function next(){
+    var id=l.shift(),d=id&&film(id);
+    if(!id||ko>2){rajOn=false;if(n){save();incStat()}return}
+    if(!d||!d.ti){next();return}
+    tmDetails(d.ti).then(function(j){
+      var f=infos(j),x=film(id);
+      if(!f)ko++;else{ko=0;if(x&&x.ti===f.ti){mets(x,f);n++;if(n%20===0)save()}}
+      setTimeout(next,300);
+    });
+  })();
 }
 function fillDetails(m){
   $('f-r').value='';$('f-o').value=m.overview?String(m.overview).slice(0,600):'';growN();
@@ -920,10 +969,10 @@ function fillDetails(m){
     if(!j||s!==dseq)return;
     if(j.runtime>0)$('f-r').value=j.runtime;
     if(j.overview)$('f-o').value=String(j.overview).slice(0,600);
-    growN();vu=etat();
+    info=infos(j)||info;growN();vu=etat();
   });
 }
-function pick(m,keep){var a=etat();fillDetails(m);$('f-t').value=m.title;$('f-y').value=(m.release_date||'').slice(0,4);poster=m.poster_path||'';if(cur)fvp(PRE.test(poster)?poster:'',m.title);$('f-g').value=(m.genre_ids||[]).map(function(i){return GN[i]}).filter(Boolean).join(', ');if(!keep){$('sg').innerHTML='';$('scmsg').textContent=''}if(cur)noteP(a)}
+function pick(m,keep){var a=etat();info={ti:m.id};fillDetails(m);$('f-t').value=m.title;$('f-y').value=(m.release_date||'').slice(0,4);poster=m.poster_path||'';if(cur)fvp(PRE.test(poster)?poster:'',m.title);$('f-g').value=(m.genre_ids||[]).map(function(i){return GN[i]}).filter(Boolean).join(', ');if(!keep){$('sg').innerHTML='';$('scmsg').textContent=''}if(cur)noteP(a)}
 function show(res){
   var h='';res.slice(0,6).forEach(function(m,i){
     h+='<button type="button" data-i="'+i+'">'+(m.poster_path?'<img class="po" alt="" src="https://image.tmdb.org/t/p/w154'+m.poster_path+'">':'')+'<span>'+esc(m.title)+' ('+esc((m.release_date||'').slice(0,4)||'?')+')</span></button>';
@@ -942,22 +991,29 @@ $('bf').onclick=function(){
   if(!tk()){$('stmsg').textContent='Ajoute d’abord ta clé TMDB.';return}
   var todo=incomplets(),n=0,i=0;
   if(!todo.length){$('stmsg').textContent='Rien à compléter.';return}
+  $('bf').disabled=true;
   (function next(){
-    if(i>=todo.length){save();render();var rest=incomplets().length;$('stmsg').textContent=n+' fiche(s) complétée(s) sur '+todo.length+'.'+(rest?' Il en reste '+rest+' : voir la liste dans Paramètres.':'');return}
-    var d=todo[i++];$('stmsg').textContent='Complétion… '+i+'/'+todo.length;
-    tm(d.t).then(function(r){r=r||[];
-      var m=r.filter(function(x){return d.y&&(x.release_date||'').slice(0,4)===d.y})[0]||r[0];
+    if(i>=todo.length){$('bf').disabled=false;save();render();var rest=incomplets().length;$('stmsg').textContent=n+' fiche(s) complétée(s) sur '+todo.length+'.'+(rest?' Il en reste '+rest+' : voir la liste dans Paramètres.':'');return}
+    var id=todo[i++].id,d=film(id);$('stmsg').textContent='Complétion… '+i+'/'+todo.length+' (garde l’appli ouverte)';
+    if(!d){next();return}
+    tm(d.t,true).then(function(r){r=r||[];
+      var sur=quel(r,d),m=sur||r.filter(function(x){return d.y&&(x.release_date||'').slice(0,4)===d.y})[0]||r[0];
       if(!m){setTimeout(next,250);return}
-      var ch=false;
-      if(!(d.g&&d.g.length)){var g=(m.genre_ids||[]).map(function(x){return GN[x]}).filter(Boolean);if(g.length){d.g=g;ch=true}}
-      if(!d.p&&m.poster_path){d.p=m.poster_path;ch=true}
-      if(!d.y&&m.release_date){d.y=m.release_date.slice(0,4);ch=true}
       return tmDetails(m.id).then(function(j){
+        // La fiche est relue : la synchronisation Google a pu la remplacer pendant l'attente.
+        d=film(id);if(!d){setTimeout(next,250);return}
+        var ch=false,f=sur&&infos(j);
+        if(!(d.g&&d.g.length)){var g=(m.genre_ids||[]).map(function(x){return GN[x]}).filter(Boolean);if(g.length){d.g=g;ch=true}}
+        if(!d.p&&m.poster_path){d.p=m.poster_path;ch=true}
+        if(!d.y&&m.release_date){d.y=m.release_date.slice(0,4);ch=true}
         if(j){
           if(!d.rt&&j.runtime>0){d.rt=Math.round(j.runtime);ch=true}
           if(!d.ov&&j.overview){d.ov=String(j.overview).slice(0,600);ch=true}
         }
-        if(ch){n++;d.u=Date.now()}
+        if(f&&!d.ta)mets(d,f);else f=null;
+        if(ch){d.u=Date.now();IX.delete(d)}
+        // Enregistré tous les 20 films : rien n'est perdu si l'appli est fermée avant la fin.
+        if(ch||f){n++;if(n%20===0)save()}
         setTimeout(next,250);
       });
     });
@@ -1134,7 +1190,62 @@ function discsAll(){return items.filter(function(x){return x.k!=='f'&&!x.del})}
 function hcount(){var e=$('hcnt');if(!e)return;var n=discsAll().length;e.textContent=n+(n>1?' films':' film')}
 function hnorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function hsup(d){var v=$('hsw').dataset.v;if(v==='all')return true;return v==='num'?d.f==='Numérique':d.f!=='Numérique'}
-function hfind(q){var n=hnorm(q).trim();if(!n)return[];return discsAll().filter(function(d){return hsup(d)&&hnorm([d.t,d.y,d.e,(d.g||[]).join(' ')].join(' ')).indexOf(n)>-1}).sort(function(a,b){return a.t.localeCompare(b.t,'fr',{sensitivity:'base'})})}
+// Recherche (v67) : titre, acteurs, réalisateur, genre, thème, résumé, notes… Chaque mot est cherché à part, dans n'importe quel ordre.
+var TH={};
+'comedie=comique drole humour rire;horreur=peur epouvante;romance=amour romantique couple;thriller=suspense;crime=policier criminel;animation=dessin anime;familial=famille enfant;guerre=militaire soldat;science fiction=sf futur;mystere=enigme;western=cowboy;musique=chanson;shark=requin;attack=attaque;heist,bank robbery,robbery,bank robber,robber,burglary,burglar=braquage casse hold up cambriolage vol braqueur;thief,theft,stealing=voleur vol;time travel,time machine,time paradox=voyage dans le temps temporel;time loop=boucle temporelle temps;prison,jail,inmate,prisoner=prison prisonnier detenu;prison escape,escape,prison break=evasion fuite;space,outer space,space travel,spacecraft,spaceship,space opera,space mission=espace vaisseau spatial;astronaut=astronaute cosmonaute;alien,extraterrestrial,alien invasion,alien life form,ufo=extraterrestre ovni;robot,android,cyborg=robot androide;artificial intelligence=intelligence artificielle ia;hacker,hacking,computer,cyberspace=pirate informatique ordinateur;virtual reality=realite virtuelle;dystopia,post apocalyptic,post apocalyptic future,apocalypse=dystopie apocalypse fin du monde;end of the world=fin du monde apocalypse;future,near future=futur;zombie,undead=zombie mort vivant;vampire=vampire;werewolf=loup garou;ghost,haunting=fantome esprit;haunted house=maison hantee fantome;demon,demonic possession,possession,devil,satan=demon diable possession;exorcism=exorcisme exorciste;witch,witchcraft=sorciere sorcellerie;magic,wizard,sorcerer,sorcery=magie sorcier magicien;magician=magicien magie;dragon=dragon;monster,creature,giant monster=monstre creature;dinosaur=dinosaure;fairy tale=conte de fees;princess=princesse;prince=prince;king,royalty,monarchy=roi royaute;queen=reine;knight,middle ages,medieval=chevalier moyen age;sword,sword fight,swordsman=epee escrime;castle=chateau;elf,elves=elfe;dwarf=nain;superhero,super power,superhuman=super heros pouvoir;supervillain=super mechant;marvel comic,based on comic,dc comics,comic book=bande dessinee bd comics;spy,secret agent,espionage,cia,kgb,undercover agent,mi6=espion agent secret espionnage;undercover,undercover cop=infiltre infiltration;police,police officer,cop,policeman,lapd,nypd=police policier flic;detective,private detective,investigation,police detective,inspector=detective enquete enqueteur inspecteur;fbi=police agent;gendarme=gendarme;corruption,police corruption,corrupt cop=corruption ripou;murder,homicide,murderer=meurtre assassinat tueur;serial killer=tueur en serie;hitman,assassin,contract killer,assassination=tueur a gages assassin;mafia,mobster,mob,organized crime,gangster,gang=mafia gangster;godfather=parrain;drug,drug dealer,drug trafficking,drug cartel,cocaine,heroin,drug addiction=drogue trafic dealer;kidnapping,abduction=enlevement kidnapping;hostage=otage;revenge,vengeance=vengeance;trial,courtroom,court case,judge,lawsuit=proces tribunal juge;lawyer,attorney=avocat;con man,con artist,scam,swindler,fraud=escroc arnaque escroquerie;blackmail=chantage;conspiracy=complot conspiration;terrorism,terrorist=terrorisme terroriste attentat;bomb,explosion,explosive=bombe explosion;nuclear,nuclear weapon,atomic bomb,nuclear war=nucleaire atomique bombe;war,battle,battlefield=guerre bataille;world war ii,world war,world war i=guerre mondiale;nazi,nazism,third reich=nazi allemand;french resistance,resistance fighter=resistance;holocaust,concentration camp,jew,jewish=camp de concentration juif deportation;vietnam war,vietnam=vietnam guerre;soldier,army,military,u s army,marine corps,special forces=soldat armee militaire commando;sniper=tireur sniper;submarine=sous marin;pilot,fighter pilot,air force,aviation=pilote avion aviateur;airplane,plane,airplane crash,plane crash=avion crash;helicopter=helicoptere;airport=aeroport;boat,ship=bateau navire;shipwreck,sinking ship=naufrage bateau;sea,ocean=mer ocean;pirate=pirate;treasure,treasure hunt=tresor chasse;island,desert island,deserted island=ile deserte;survival,survivor=survie survivant;jungle,rainforest=jungle foret;forest,woods=foret bois;desert,sahara=desert;mountain,mountaineering,climbing,mountain climbing,everest=montagne alpinisme escalade;snow,winter,avalanche=neige hiver;skiing,ski=ski;beach=plage;summer,summer vacation=ete vacances;vacation,holiday,tourist,camping=vacances touriste;christmas,santa claus,christmas eve=noel pere noel;halloween=halloween;wedding,marriage,bride=mariage mariee;divorce=divorce separation;love,love triangle,falling in love,true love=amour amoureux;infidelity,adultery,extramarital affair,affair=infidelite adultere tromperie amant;friendship,friend,best friend=amitie ami copain;family,family relationships,dysfunctional family=famille;father son relationship,father=pere fils;father daughter relationship=pere fille;mother daughter relationship=mere fille;mother son relationship,mother=mere fils;brother,sibling=frere;sister=soeur;twins,twin=jumeau jumelle;child,childhood,children,kid=enfant enfance;baby=bebe;pregnancy,pregnant=grossesse enceinte;orphan,orphanage=orphelin orphelinat;adoption=adoption;grandfather,grandmother,grandparent,old man,elderly=grand pere grand mere vieux;teenager,teenage girl,teenage boy,teen movie,coming of age,adolescence=adolescent ado jeunesse;high school,school,student,boarding school=ecole lycee eleve;teacher,professor=professeur prof enseignant;college,university=universite etudiant;amnesia,memory loss,loss of memory=amnesie memoire;dream,nightmare=reve cauchemar;mental illness,schizophrenia,insanity,psychiatric hospital,mental institution=folie fou psychiatrique asile;psychopath,psychopathy=psychopathe fou;suicide=suicide;blind,blindness=aveugle;deaf,deafness=sourd;disability,handicap,wheelchair,disabled,quadriplegic=handicap fauteuil roulant;autism=autisme autiste;cancer,terminal illness,illness,disease=maladie malade cancer;doctor,surgeon,physician=medecin docteur chirurgien;nurse=infirmiere;hospital=hopital;epidemic,virus,pandemic,plague=epidemie virus pandemie;death,dying,funeral,grief,mourning=mort deuil enterrement;cemetery,graveyard=cimetiere;priest,church,catholic,catholicism,nun,vatican,pope=pretre eglise religion religieuse pape;religion,faith,god,bible,christianity=religion dieu foi;politics,politician,president,election,government=politique president election;journalist,journalism,reporter,newspaper=journaliste journal presse;writer,author,novelist=ecrivain auteur;painter,painting,artist=peintre peinture artiste;photographer,photography=photographe;musician,rock band,rock and roll,band,concert,composer=musicien groupe concert;singer,singing,musical=chanteur chanteuse chanson comedie musicale;piano,pianist=piano pianiste;dance,dancing,dancer,ballet=danse danseur danseuse;theater,theatre,stage=theatre;actor,actress,hollywood,filmmaking,movie business=acteur actrice cinema;circus,clown=cirque clown;chef,cooking,restaurant,cook,food=cuisine cuisinier restaurant;hotel=hotel;bar,nightclub=bar boite de nuit;alcohol,alcoholism,alcoholic,drunkenness=alcool alcoolique;casino,gambling,poker,gambler=casino jeu poker;money,wealth,rich,millionaire,billionaire=argent riche millionnaire;wall street,stock market,banker,bank=banque bourse finance;poverty,poor,homeless,homelessness=pauvrete pauvre sans abri;immigrant,immigration,refugee,illegal immigrant=immigration immigre refugie;racism,racial segregation,racial prejudice=racisme;slavery,slave=esclavage esclave;feminism=feminisme;gay,lgbt,homosexuality,lesbian=homosexuel gay lesbienne;prostitute,prostitution=prostituee prostitution;car,car race,race car,car racing,formula one,street race,auto racing=voiture course automobile;car chase,chase=poursuite voiture;car accident,car crash,accident=accident voiture;motorcycle,biker,motorcycle gang=moto motard;truck,truck driver,trucker=camion routier;train=train;bus=bus autocar;taxi,taxi driver=taxi;bicycle,cycling,bike=velo cyclisme;road trip=voyage route;football,soccer,american football=football foot;basketball=basket;baseball=baseball;rugby=rugby;tennis=tennis;golf=golf;boxing,boxer=boxe boxeur;martial arts,kung fu,karate=arts martiaux karate combat;samurai=samourai;ninja=ninja;sport,sports,athlete,olympic games=sport sportif jeux olympiques;surfing,surfer=surf;diving,scuba diving,underwater=plongee sous marine;fishing,fisherman=peche pecheur;hunting,hunter=chasse chasseur;cowboy,gunslinger,wild west,old west,outlaw=cowboy far west hors la loi;sheriff=sherif;native american,indian=indien amerique;gold,gold rush=or chercheur;dog=chien;cat=chat;horse=cheval chevaux;wolf=loup;bear=ours;lion=lion;tiger=tigre;elephant=elephant;monkey,ape,gorilla,chimpanzee=singe gorille;snake=serpent;spider=araignee;bird=oiseau;rat,mouse,mice=rat souris;pig=cochon;rabbit=lapin;fish=poisson;whale,dolphin,orca=baleine dauphin;crocodile,alligator=crocodile;insect,bee,ant=insecte abeille fourmi;penguin=pingouin manchot;toy,doll=jouet poupee;talking animal,anthropomorphism,animal=animal animaux;farm,farmer=ferme fermier agriculteur;countryside,village,small town,rural=campagne village;paris,france=paris france;new york city=new york;london,england=londres angleterre;japan,tokyo=japon tokyo;china=chine;italy,rome=italie rome;spain=espagne;germany,berlin=allemagne berlin;russia,soviet union,moscow=russie urss sovietique;africa=afrique;egypt,ancient egypt,mummy=egypte momie pharaon;ancient rome,roman empire,gladiator=romain rome gladiateur empire;ancient greece,greek mythology,mythology=grece mythologie grec;archaeologist,archaeology=archeologue archeologie;french revolution,revolution=revolution;napoleon bonaparte,napoleonic wars=napoleon;cold war=guerre froide;biography,based on true story,biopic=biographie histoire vraie;based on novel or book,based on novel,based on book=roman livre;based on video game,video game=jeu video;parody,spoof,satire=parodie;earthquake=seisme tremblement de terre;volcano=volcan;tornado,hurricane,storm=tornade ouragan tempete;flood,tsunami=inondation tsunami;fire,firefighter,fireman=incendie feu pompier;asteroid,meteor,comet=asteroide meteorite;disaster,natural disaster,disaster movie=catastrophe;climate change,environment,ecology,pollution=climat ecologie environnement;scientist,mad scientist,science,experiment,human experimentation=scientifique savant experience;genetics,cloning,clone,mutant,mutation=genetique clone mutant;invisibility,invisible man=invisible;immortality,immortal=immortel;prophecy,chosen one=prophetie elu;bodyguard=garde du corps;bounty hunter=chasseur de primes;babysitter,nanny=nounou baby sitter;neighbor=voisin;secret,secret identity,double life=secret double vie;stalker,stalking=harcelement harceleur;bullying=harcelement ecole;torture=torture;cannibal,cannibalism=cannibale;slasher=tueur horreur;telephone,phone=telephone;elevator=ascenseur;lottery=loterie;inheritance=heritage testament;workplace,office,boss,unemployment,job=travail bureau patron chomage;strike,factory,worker,miner=greve usine ouvrier mineur;buddy cop,buddy=duo copain'.split(';').forEach(function(l){var p=l.split('=');p[0].split(',').forEach(function(k){TH[k]=p[1]})});
+// Petits mots ignorés, puis mots ignorés seulement s'il en reste d'autres ; mots anglais qui veulent dire autre chose en français.
+var VID=' le la les l un une des du de d et ou a au aux en dans sur avec pour par sans qui que quoi dont il elle ils elles y je j ai on ce cet cette ces c est son sa ses se s ',VID2=' film films acteur actrice acteurs realisateur realisatrice theme ',FAUX=' pain chat court coin four main sale mare rage pays chair mine tire crane ours dire pour pull sort lame champ cave port fine bride comte plus face store large chance mont ';
+function plat(s){return hnorm(s).replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+function mots(q){
+  var w=plat(q).split(' ').filter(Boolean);
+  [VID,VID2].forEach(function(v){var r=w.filter(function(m){return v.indexOf(' '+m+' ')<0});if(r.length)w=r});
+  return w.filter(function(m,i){return w.indexOf(m)===i});
+}
+// Mots français des thèmes TMDB (qui sont en anglais).
+function themes(a){
+  var o=[];a.forEach(function(k){
+    var m=plat(k).split(' '),i,n,c;
+    for(i=0;i<m.length;i++)for(n=1;n<4&&i+n<=m.length;n++){c=m.slice(i,i+n).join(' ');c=Object.prototype.hasOwnProperty.call(TH,c)?c:c.replace(/s$/,'');if(Object.prototype.hasOwnProperty.call(TH,c)&&o.indexOf(TH[c])<0)o.push(TH[c])}
+  });return o.join(' ');
+}
+// Textes d'un film préparés pour la recherche, gardés en mémoire jusqu'à ce que la fiche change.
+function index(d){
+  var x=IX.get(d);if(x)return x;
+  var g=(d.g||[]).map(plat),n=(d.ac||[]).concat(d.re||[]).map(plat);
+  x={a:hnorm([d.t,d.e,d.c,d.l,d.n,d.y,(d.g||[]).join(' ')].join(' ')),t:' '+plat(d.t)+' ',n:' '+n.join(' ')+' ',
+    g:' '+g.join(' ')+' '+themes(g.concat(d.kw||[]))+' ',k:' '+(d.kw||[]).map(plat).join(' ')+' ',o:' '+plat(d.ov)+' '+plat(d.n)+' '+plat(d.e)+' '+plat(d.l)+' '};
+  x.c=[x.t.replace(/ /g,'')].concat(n.map(function(s){return s.replace(/ /g,'')})).join(' ');
+  IX.set(d,x);return x;
+}
+// Mot trouvé dans un texte : début de mot, ou pluriel tapé pour un singulier.
+function dans(t,w,lg){return t.indexOf(' '+w+(w.length<lg?' ':''))>-1||(w.length>4&&/[sx]$/.test(w)&&(t.indexOf(' '+w.slice(0,-1)+' ')>-1||(/aux$/.test(w)&&t.indexOf(' '+w.slice(0,-2)+'l ')>-1)))}
+// Nombre de fautes de frappe entre deux mots (lettre en trop, oubliée, changée ou inversée).
+function fautes(a,b,m){
+  if(Math.abs(a.length-b.length)>m)return 9;
+  var p2,p=[],c,i,j;for(j=0;j<=b.length;j++)p[j]=j;
+  for(i=1;i<=a.length;i++){c=[i];for(j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],p2[j-2]+1)}p2=p;p=c}
+  return p[b.length];
+}
+function presque(t,w){var m=w.length>7?2:w.length>4?1:0;return !!m&&!/\d/.test(w)&&t.split(' ').some(function(x){return x.length>3&&fautes(w,x,m)<=m})}
+// Où le mot est trouvé : 3 titre, 2 acteur ou réalisateur, 1 ailleurs, 0 nulle part.
+function rang(x,w,fz){
+  if(dans(x.t,w,0))return 3;if(dans(x.n,w,3))return 2;
+  if(w.length>4&&x.c.indexOf(w)>-1)return x.c.split(' ')[0].indexOf(w)>-1?3:2;
+  if(x.a.indexOf(w)>-1||dans(x.g,w,4)||dans(x.o,w,4)||(w.length>3&&FAUX.indexOf(' '+w+' ')<0&&x.k.indexOf(' '+w+' ')>-1))return 1;
+  return fz?(presque(x.t,w)?3:presque(x.n,w)?2:presque(x.g,w)?1:0):0;
+}
+// Films trouvés : tous les mots d'abord ; sinon avec les fautes de frappe ; sinon, à partir de trois mots, un mot peut manquer.
+function trouve(l,q){
+  var n=hnorm(q).trim(),p=plat(q),w=mots(q),r={},nb=0;
+  function passe(fz,mq){l.forEach(function(d){
+    var x=index(d),s=w.length?3:0,z=0;w.forEach(function(m){var k=rang(x,m,fz);if(k)s=Math.min(s,k);else z++});
+    if(z>mq)s=0;if(n&&x.a.indexOf(n)>-1)s=Math.max(s,p&&x.t.indexOf(' '+p)>-1?3:1);
+    if(s){r[d.id]=s;nb++}
+  })}
+  passe(false,0);if(!nb)passe(true,0);if(!nb&&w.length>2)passe(true,1);
+  return r;
+}
+function hfind(q){if(!q.trim())return[];var l=discsAll().filter(hsup),r=trouve(l,q);return l.filter(function(d){return r[d.id]}).sort(function(a,b){return r[b.id]-r[a.id]||a.t.localeCompare(b.t,'fr',{sensitivity:'base'})})}
 function hclear(){hid=null;navPop('film');$('hres').innerHTML='';$('hpic').style.display=''}
 function hlist(r){
   hid=null;navPop('film');$('hpic').style.display='none';
@@ -1191,8 +1302,8 @@ function route(){panel('');var l=location.hash==='#liste';$('home').style.displa
 window.addEventListener('hashchange',route);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 $('totop').onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
-$('ver').textContent='Version 66';
-warn();render();pull();route();
+$('ver').textContent='Version 67';
+warn();render();pull();route();setTimeout(raj,5000);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))(function(){
   var had=!!navigator.serviceWorker.controller,done=false;
   navigator.serviceWorker.addEventListener('controllerchange',function(){
